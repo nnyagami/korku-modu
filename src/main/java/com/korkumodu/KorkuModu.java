@@ -4,14 +4,18 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.CreativeModeTabEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -25,7 +29,10 @@ public class KorkuModu {
 
     public KorkuModu() {
         Net.register();
-        ModRegistry.register(FMLJavaModLoadingContext.get().getModEventBus());
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ModRegistry.register(bus);
+        bus.addListener(this::olusturAtributlar);
+        bus.addListener(this::sekmeIcerigi);
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -51,10 +58,15 @@ public class KorkuModu {
         if (st.golgeId != null) {
             Gozetleyici.yonet(p, level, gece, st);
         }
+        if (st.fisId != null) {
+            FisildayanYonetici.yonet(p, level, gece, st);
+        }
 
         if (p.tickCount % 100 != 0) return; // her 5 saniyede bir
 
-        float carpan = (float) (Config.YOGUNLUK.get() * (1.0 + st.korku / 50.0));
+        int zorluk = Math.max(1, Math.min(3, Config.ZORLUK.get()));
+        float zorlukCarpan = zorluk == 1 ? 0.6f : (zorluk == 3 ? 1.5f : 1.0f);
+        float carpan = (float) (Config.YOGUNLUK.get() * zorlukCarpan * (1.0 + st.korku / 50.0));
         Olaylar.calistir(p, level, st, gece, carpan);
     }
 
@@ -64,6 +76,7 @@ public class KorkuModu {
         float d = gece ? 0.03f : -0.02f;
         if (isik < 6) d += 0.03f;
         if (st.golgeId != null) d += 0.04f;
+        if (d > 0f && HacItem.bul(p) != null) d *= 0.6f; // haç korkuyu yavaşlatır
 
         st.korku = Math.max(0f, Math.min(100f, st.korku + d));
 
@@ -82,6 +95,17 @@ public class KorkuModu {
         Notlar.topla(p, s);
     }
 
+    private void olusturAtributlar(EntityAttributeCreationEvent e) {
+        e.put(ModRegistry.FISILDAYAN.get(), Fisildayan.ozellikler().build());
+    }
+
+    private void sekmeIcerigi(CreativeModeTabEvent.BuildContents e) {
+        if (e.getTab() == CreativeModeTab.TAB_TOOLS) {
+            e.accept(ModRegistry.NOT.get());
+            e.accept(ModRegistry.HAC.get());
+        }
+    }
+
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
@@ -89,6 +113,10 @@ public class KorkuModu {
         if (st != null && st.golgeId != null) {
             Entity golge = p.serverLevel().getEntity(st.golgeId);
             if (golge != null) golge.discard();
+        }
+        if (st != null && st.fisId != null) {
+            Entity fis = p.serverLevel().getEntity(st.fisId);
+            if (fis != null) fis.discard();
         }
     }
 }

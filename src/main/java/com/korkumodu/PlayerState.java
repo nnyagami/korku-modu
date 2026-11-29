@@ -12,6 +12,11 @@ final class PlayerState {
     UUID golgeId = null;
     int bakmaSayaci = 0;
 
+    /** Bu oyuncunun Fısıldayan'ı (yoksa null), doğduğu zaman ve bir sonraki doğuş için bekleme bitişi. */
+    UUID fisId = null;
+    long fisSure = 0L;
+    long fisBekleme = 0L;
+
     /** Son jumpscare'in oyun zamanı (tick). */
     long sonJumpscare = -1000000L;
 

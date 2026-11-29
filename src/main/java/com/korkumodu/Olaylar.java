@@ -12,6 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
@@ -137,13 +138,20 @@ final class Olaylar {
             Gozetleyici.dogur(p, level, r, st);
         }
 
-        // 11) Kayıt notu: gece yere düşer, oyuncu hepsini bulana kadar
+        // 11) Fısıldayan: karanlıkta kovalar, ışıkta geri çekilir
+        if (gece && Config.FISILDAYAN.get() && st.fisId == null && zaman >= st.fisBekleme
+                && level.getMaxLocalRawBrightness(p.blockPosition()) < 6
+                && r.nextFloat() < sans(0.05f, carpan)) {
+            FisildayanYonetici.dogur(p, level, r, st);
+        }
+
+        // 12) Kayıt notu: gece yere düşer, oyuncu hepsini bulana kadar
         if (gece && Config.KAYIT_NOTLARI.get() && !Notlar.hepsiBulundu(p)
                 && r.nextFloat() < sans(0.012f, carpan)) {
             Notlar.spawn(p, level, r);
         }
 
-        // 12) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
+        // 13) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
         long beklemeTick = Config.JUMPSCARE_BEKLEME_DK.get() * 1200L;
         if (gece && zaman - st.sonJumpscare > beklemeTick
                 && k >= Config.JUMPSCARE_MIN_KORKU.get()
@@ -151,7 +159,7 @@ final class Olaylar {
             jumpscare(p, st, zaman);
         }
 
-        // 13) Korku yüksekken kalp atışı
+        // 14) Korku yüksekken kalp atışı
         if (k > 50f && r.nextFloat() < (k - 50f) / 200f) {
             p.playNotifySound(ModRegistry.KALP.get(), SoundSource.AMBIENT, 1.0f, 1.0f);
         }
@@ -179,6 +187,14 @@ final class Olaylar {
         st.sonJumpscare = zaman;
         st.rahatlamaBitis = zaman + RAHATLAMA_TICK;
         st.korku = Math.max(0f, st.korku - RAHATLAMA_DUSUS);
+
+        // Koruyucu haç varsa jumpscare engellenir (dayanıklılıktan düşer)
+        ItemStack hac = HacItem.bul(p);
+        if (hac != null) {
+            HacItem.kullan(p, hac);
+            p.sendSystemMessage(Component.literal("Haç seni korudu. Bu sefer.").withStyle(ChatFormatting.GOLD));
+            return;
+        }
         Net.jumpscare(p);
     }
 

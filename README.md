@@ -1,4 +1,4 @@
-# Korku Modu 1.2.0 (Minecraft 1.20.1 · Forge 47.3.0)
+# Korku Modu 1.3.0 (Minecraft 1.20.1 · Forge 47.3.0)
 
 Gece gerilim döngüsüyle çalışan bir korku modu. Korku yavaş yavaş tırmanır, sert bir jumpscare
 ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden başlar.
@@ -16,6 +16,11 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 
 ## Özellikler
 
+- **Fısıldayan (yeni):** Karanlıkta sana süzülür, ışıkta (meşale, fener) geri çekilir. 2 bloktan
+  yakına gelirse saldırır: 1 kalp hasar, kısa körlük ve korku artışı. 2 dakika sonra kaybolur.
+- **Koruyucu Haç (yeni):** Altın külçe + çubukla yapılır (tarif: `G_G` / `GSG` / `_G_`). Envanterde iken
+  korkuyu yavaşlatır; bir jumpscare'i veya Fısıldayan saldırısını engeller.
+- **Zorluk:** `genel.zorluk` (1 kolay, 2 orta, 3 zor).
 - **Kayıt notları:** Geceleri yere 6 parçalık bir hikâyenin notu düşer. Sağ tıklayıp okuyabilirsin,
   her yeni not zil sesiyle ilerlemeyi gösterir. İlerleme oyuncuya özeldir ve kayıtta saklanır.
 - **Özel sesler:** Fısıltı, uğultu, kalp atışı, çarpma ve zil sesleri moda özeldir.
@@ -46,11 +51,17 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 | `ozellikler.korkuHud` | `true` | Korku barı ve kenar nabzı (sadece istemci) |
 | `ozellikler.sis` | `true` | Korku arttıkça sis (sadece istemci) |
 | `ozellikler.kayitNotlari` | `true` | Toplanabilir kayıt notları |
+| `ozellikler.fisildayan` | `true` | Fısıldayan yaratığı |
+| `genel.zorluk` | `2` | 1 kolay, 2 orta, 3 zor |
+
+## Değişiklikler
+
+Sürüm geçmişi için `CHANGELOG.md` dosyasına bakın.
 
 ## Kurulum
 
 1. Forge 1.20.1 (47.3.0) kur.
-2. `korkumodu-1.2.0.jar` dosyasını `.minecraft/mods` klasörüne at.
+2. `korkumodu-1.3.0.jar` dosyasını `.minecraft/mods` klasörüne at.
 3. Çok oyunculu oynanacaksa mod hem sunucuda hem istemcide kurulu olmalı (jumpscare paketi için).
 
 ## Derleme
@@ -59,7 +70,7 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 gradle build
 ```
 
-Çıktı: `build/libs/korkumodu-1.2.0.jar`. GitHub Actions workflow'u her push'ta jar'ı
+Çıktı: `build/libs/korkumodu-1.3.0.jar`. GitHub Actions workflow'u her push'ta jar'ı
 `KorkuModu-jar` artifact'ı olarak üretir. Derleme hata verirse hata satırları workflow
 çalışmasının annotation'larında görünür.
 

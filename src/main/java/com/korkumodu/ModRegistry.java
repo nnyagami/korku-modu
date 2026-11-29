@@ -2,21 +2,31 @@ package com.korkumodu;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Mod içeriklerinin (eşya ve özel sesler) kaydı. */
+/** Mod içeriklerinin (eşya, yaratık ve özel sesler) kaydı. */
 public final class ModRegistry {
 
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(ForgeRegistries.ITEMS, "korkumodu");
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, "korkumodu");
     public static final DeferredRegister<SoundEvent> SOUNDS =
             DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, "korkumodu");
 
     public static final RegistryObject<Item> NOT = ITEMS.register("kayit_notu", NotItem::new);
+    public static final RegistryObject<Item> HAC = ITEMS.register("koruyucu_hac", HacItem::new);
+
+    public static final RegistryObject<EntityType<Fisildayan>> FISILDAYAN = ENTITIES.register("fisildayan",
+            () -> EntityType.Builder.of(Fisildayan::new, MobCategory.MONSTER)
+                    .sized(0.6f, 1.95f)
+                    .build("korkumodu:fisildayan"));
 
     public static final RegistryObject<SoundEvent> FISILTI = sound("whisper");
     public static final RegistryObject<SoundEvent> UGULTU = sound("drone");
@@ -33,6 +43,7 @@ public final class ModRegistry {
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
+        ENTITIES.register(bus);
         SOUNDS.register(bus);
     }
 }
