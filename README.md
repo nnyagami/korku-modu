@@ -1,24 +1,29 @@
-# Korku Modu (Minecraft 1.20.1 · Forge 47.3.0)
+# Korku Modu 1.1.0 (Minecraft 1.20.1 · Forge 47.3.0)
 
-Gerilim odaklı bir korku modu. Geceleri gerçekçi ortam sesleri, arkandan yaklaşan adımlar,
-gözetleyici ve nadir ama sert jumpscare'ler ile çalışır.
+Gece gerilim döngüsüyle çalışan bir korku modu. Korku yavaş yavaş tırmanır, sert bir jumpscare
+ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden başlar.
+
+## Gerilim döngüsü
+
+1. **Yükseliş:** Geceleri ve karanlıkta korku artar. Gözetleyici yakınsa artış hızlanır.
+   Gündüz ve aydınlıkta korku azalır.
+2. **Tırmanma:** Korku 35'i geçince sahte alarmlar (sert bir çarpma, ardından sessizlik) başlar.
+   Yaklaşan adımlar, arkadan fısıltılar ve meşale düşmeleri gelir.
+3. **Zirve (jumpscare):** Korku `minKorku` eşiğine ulaşınca ve bekleme süresi dolunca jumpscare
+   gelir. Tam ekran 1 saniyelik görsel ve arkadan çığlık.
+4. **Rahatlama:** Jumpscare sonrası korku 30 puan düşer ve 90 saniye boyunca olay gelmez
+   (sadece ortam sesleri). Sonra gerilim yeniden tırmanır.
 
 ## Özellikler
 
-- **Korku seviyesi (0–100):** Gece, karanlık ve gözetleyici yakınlığı korkuyu artırır; gündüz
-  ve aydınlık azaltır. Ekranın sol altında bir bar, yükseldikçe kenarlar kararır.
-- **Ortam sesleri:** Geceleri sık, gündüz nadir. Ses her oyuncunun kendi konumuna göre
-  arkadan ya da yandan gelir (sadece o oyuncu duyar).
-- **Yaklaşan adımlar:** Arkandan yavaşça yaklaşan adımlar, sonra kapının kapanması.
-- **Fısıltı:** Arkadan kısık bir uğultu.
-- **Düşen meşaleler:** Yakındaki meşaleler rastgele düşer (oyuncu alabilir).
+- **Korku barı ve kenar nabzı:** Ekranın sol altında bir bar var. Korku arttıkça kenarlar
+  kararır ve kalp atışı gibi nabız atar; nabız hızı korkuyla birlikte artar.
 - **Gözetleyici:** Açık havada, arkandan 28 blok uzakta doğar. Bakmadığında yaklaşır,
   baktığında donar. Uzun süre bakılırsa kaybolur; çok yaklaşırsa jumpscare yapar.
-- **Jumpscare:** Tam ekran 1 saniyelik görsel + arkadan yüksek çığlık. Çok nadir; iki
-  jumpscare arasında varsayılan 10 dakika bekleme vardır.
-- **Kişisel şakalar (isteğe bağlı):** İsme özel mesajlar, sahte Herobrine ve sahte
-  "ayrıldı" mesajı. Çok nadir.
-- **Çok oyunculu uyumlu:** Her oyuncunun korku durumu, gözetleyicisi ve jumpscare zamanlaması ayrıdır.
+- **Ortam sesleri:** Her oyuncunun kendi konumuna göre arkadan veya yandan gelir (sadece o duyar).
+- **Çok oyunculu uyumlu:** Korku durumu, gözetleyici ve jumpscare zamanlaması her oyuncu için ayrıdır.
+- **Kişisel şakalar (isteğe bağlı):** İsme özel mesajlar, sahte Herobrine ve sahte "ayrıldı"
+  mesajı. Çok nadir.
 
 ## Ayarlar
 
@@ -28,18 +33,19 @@ gözetleyici ve nadir ama sert jumpscare'ler ile çalışır.
 |---|---|---|
 | `genel.hedefIsim` | `Doğukan` | Kişisel şakalarda kullanılan isim |
 | `genel.yogunluk` | `1.0` | Genel olay yoğunluğu (0.25–3.0) |
-| `genel.kisiselSakalar` | `true` | İsme özel mesajlar ve sahte Herobrine |
-| `jumpscare.sans` | `0.003` | Geceleri her kontrolde jumpscare ihtimali |
+| `genel.kisiselSakalar` | `true` | İsme özel mesajlar, sahte Herobrine |
+| `jumpscare.sans` | `0.003` | Geceleri her kontrolde jumpscare ihtimali (eşik aşılınca) |
 | `jumpscare.beklemeDakika` | `10` | İki jumpscare arası minimum bekleme |
+| `jumpscare.minKorku` | `50` | Jumpscare için gereken minimum korku (0–100) |
 | `ozellikler.gozetleyici` | `true` | Gözetleyici açık mı |
 | `ozellikler.isikSondurme` | `true` | Meşale düşürme açık mı |
-| `ozellikler.korkuHud` | `true` | Korku barı ve kenar kararması (sadece istemci) |
+| `ozellikler.korkuHud` | `true` | Korku barı ve kenar nabzı (sadece istemci) |
 
 ## Kurulum
 
 1. Forge 1.20.1 (47.3.0) kur.
-2. `korkumodu-1.0.0.jar` dosyasını `.minecraft/mods` klasörüne at.
-3. Çok oyunculu oynanacaksa mod hem sunucuda hem istemcide kurulu olmalı.
+2. `korkumodu-1.1.0.jar` dosyasını `.minecraft/mods` klasörüne at.
+3. Çok oyunculu oynanacaksa mod hem sunucuda hem istemcide kurulu olmalı (jumpscare paketi için).
 
 ## Derleme
 
@@ -47,10 +53,13 @@ gözetleyici ve nadir ama sert jumpscare'ler ile çalışır.
 gradle build
 ```
 
-Çıktı: `build/libs/korkumodu-1.0.0.jar`. GitHub Actions workflow'u her push'ta jar'ı artifact
-olarak üretir.
+Çıktı: `build/libs/korkumodu-1.1.0.jar`. GitHub Actions workflow'u her push'ta jar'ı
+`KorkuModu-jar` artifact'ı olarak üretir. Derleme hata verirse hata satırları workflow
+çalışmasının annotation'larında görünür.
 
 ## Notlar
 
 - Meşale düşürme dünyayı değiştirir; istemiyorsan `ozellikler.isikSondurme = false` yap.
-- Gözetleyici ve olaylar gece saatlerinde (Minecraft saati 13000–23000) çalışır.
+- Olaylar gece saatlerinde (Minecraft saati 13000–23000) çalışır.
+- Gerilim değerleri (eşikler, süreler, olasılıklar) oyun içi testle ayarlanmalıdır; bu sürüm
+  derleme doğrulamasından geçti ama oyunda henüz test edilmedi.
