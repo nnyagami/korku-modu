@@ -13,6 +13,7 @@ public final class Config {
 
     public static final ForgeConfigSpec.DoubleValue JUMPSCARE_SANS;
     public static final ForgeConfigSpec.IntValue JUMPSCARE_BEKLEME_DK;
+    public static final ForgeConfigSpec.IntValue JUMPSCARE_MIN_KORKU;
 
     public static final ForgeConfigSpec.BooleanValue GOZETLEYICI;
     public static final ForgeConfigSpec.BooleanValue ISIK_SONDURME;
@@ -35,6 +36,8 @@ public final class Config {
                 .defineInRange("sans", 0.003, 0.0, 0.05);
         JUMPSCARE_BEKLEME_DK = b.comment("İki jumpscare arasındaki minimum bekleme (dakika).")
                 .defineInRange("beklemeDakika", 10, 1, 120);
+        JUMPSCARE_MIN_KORKU = b.comment("Jumpscare için gereken minimum korku seviyesi (0-100).")
+                .defineInRange("minKorku", 50, 0, 100);
         b.pop();
 
         b.push("ozellikler");

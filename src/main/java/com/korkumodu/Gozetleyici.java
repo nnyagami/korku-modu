@@ -85,8 +85,10 @@ final class Gozetleyici {
             return;
         }
 
-        double nx = golge.getX() - yon.x * 0.9;
-        double nz = golge.getZ() - yon.z * 0.9;
+        // Korku arttıkça gözetleyici biraz daha hızlı yaklaşır
+        double adim = 0.9 * (1.0 + st.korku / 200.0);
+        double nx = golge.getX() - yon.x * adim;
+        double nz = golge.getZ() - yon.z * adim;
         int ny = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(nx), (int) Math.floor(nz));
         golge.teleportTo(nx, ny, nz);
         golge.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());

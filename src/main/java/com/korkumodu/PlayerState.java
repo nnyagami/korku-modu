@@ -15,6 +15,9 @@ final class PlayerState {
     /** Son jumpscare'in oyun zamanı (tick). */
     long sonJumpscare = -1000000L;
 
+    /** Jumpscare sonrası rahatlama döneminin bitiş zamanı (tick). Bu süre boyunca korku olayı yok. */
+    long rahatlamaBitis = 0L;
+
     /** Yaklaşan adımlar dizisi. */
     int adimKalan = 0;
     long adimSonraki = 0L;

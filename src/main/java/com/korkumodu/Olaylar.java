@@ -14,8 +14,16 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Rastgele gerilim olayları. Oyuncu başına ve korku seviyesine göre ölçeklenir. */
+/**
+ * Gerilim olayları. Korku döngüsü: korku yükselir -> jumpscare (eşik aşılınca) -> korku düşer
+ * ve rahatlama dönemi başlar -> tekrar yükselir. Araya sahte alarmlar girer.
+ */
 final class Olaylar {
+
+    /** Jumpscare sonrası rahatlama süresi: 90 saniye (tick). */
+    static final long RAHATLAMA_TICK = 90L * 20L;
+    /** Jumpscare sonrası korku düşüşü. */
+    static final float RAHATLAMA_DUSUS = 30f;
 
     private static final SoundEvent[] AMBIENT = {
         SoundEvents.ENDERMAN_STARE, SoundEvents.GHAST_AMBIENT,
@@ -32,7 +40,6 @@ final class Olaylar {
         SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP, SoundEvents.ZOMBIE_STEP
     };
 
-    // Genel mesajlar (isim içermez)
     private static final String[] GENEL = {
         "Arkanda biri var...",
         "Seni izliyorum.",
@@ -41,7 +48,6 @@ final class Olaylar {
         "Işıkları söndürme..."
     };
 
-    // Kişisel mesajlar (%s = hedef isim)
     private static final String[] ISIMLI = {
         "%s... seni görüyorum.",
         "%s, arkana bakma.",
@@ -57,19 +63,29 @@ final class Olaylar {
         long zaman = level.getGameTime();
         boolean kisisel = Config.KISISEL_SAKALAR.get();
         String isim = Config.HEDEF_ISIM.get();
+        boolean rahatlama = zaman < st.rahatlamaBitis;
+        float k = st.korku;
 
-        // 1) Ortam sesleri: gece sık, gündüz nadir
+        // 1) Ortam sesleri: rahatlama döneminde de çalabilir (sadece sessiz arka plan)
         if (r.nextFloat() < sans(gece ? 0.20f : 0.04f, carpan)) {
             Net.ses(p, pick(r, AMBIENT), r.nextInt(361) - 180, 4 + r.nextInt(5),
                     1.0f, 0.6f + r.nextFloat() * 0.4f);
         }
 
-        // 2) Arkadan sahte sesler (adım, kapı, sandık)
+        if (rahatlama) return;
+
+        // 2) Arkadan sahte sesler
         if (gece && r.nextFloat() < sans(0.10f, carpan)) {
             Net.ses(p, pick(r, SAHTE), r.nextInt(81) - 40, 4 + r.nextInt(6), 1.0f, 0.9f);
         }
 
-        // 3) Yaklaşan adımlar: birkaç saniyede yaklaşıp kapıyı kapatır
+        // 3) Sahte alarm: sert bir çarpma, sonra hiçbir şey (görüntü yok). Korkuyu tırmandırır.
+        if (gece && k >= 35f && r.nextFloat() < sans(0.02f, carpan)) {
+            Net.ses(p, SoundEvents.WOODEN_DOOR_CLOSE, r.nextInt(61) - 30, 5, 2.0f, 0.5f);
+            st.korku = Math.min(100f, st.korku + 4f);
+        }
+
+        // 4) Yaklaşan adımlar: birkaç saniye içinde yaklaşıp kapıyı kapatır
         if (gece && st.adimKalan == 0 && r.nextFloat() < sans(0.05f, carpan)) {
             st.adimKalan = 6;
             st.adimSonraki = zaman;
@@ -77,17 +93,17 @@ final class Olaylar {
             st.adimAci = r.nextInt(41) - 20;
         }
 
-        // 4) Arkadan kısık fısıltı
+        // 5) Arkadan kısık fısıltı
         if (gece && r.nextFloat() < sans(0.05f, carpan)) {
             Net.ses(p, SoundEvents.AMBIENT_CAVE.value(), r.nextInt(61) - 30, 3, 1.5f, 0.5f);
         }
 
-        // 5) Yakındaki meşalelerin düşmesi
+        // 6) Meşalelerin düşmesi
         if (gece && Config.ISIK_SONDURME.get() && r.nextFloat() < sans(0.04f, carpan)) {
             isikSondur(p, level, r);
         }
 
-        // 6) Mesajlar: kişisel olanlar daha nadir (azaltıldı)
+        // 7) Mesajlar (kişisel olanlar nadir)
         if (r.nextFloat() < sans(0.05f, carpan)) {
             if (kisisel && r.nextFloat() < 0.35f) {
                 mesajGonder(p, String.format(ISIMLI[r.nextInt(ISIMLI.length)], isim), r);
@@ -96,7 +112,7 @@ final class Olaylar {
             }
         }
 
-        // 7) Çok nadir kişisel şakalar
+        // 8) Çok nadir kişisel şakalar
         if (kisisel && gece && r.nextFloat() < sans(0.012f, carpan)) {
             p.sendSystemMessage(Component.literal("<Herobrine> " + isim + ", arkana bak."));
         }
@@ -106,26 +122,27 @@ final class Olaylar {
             p.sendSystemMessage(Component.literal("<" + p.getName().getString() + "> neden arkamdasın"));
         }
 
-        // 8) Ani karanlık (korku yüksekken daha sık)
-        if (st.korku > 25f && r.nextFloat() < sans(0.03f, carpan)) {
+        // 9) Ani karanlık (korku yüksekken)
+        if (k > 25f && r.nextFloat() < sans(0.03f, carpan)) {
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false));
         }
 
-        // 9) Gözetleyici doğurma (açık havada, geceleri)
+        // 10) Gözetleyici doğurma
         if (gece && Config.GOZETLEYICI.get() && st.golgeId == null
                 && r.nextFloat() < sans(0.06f, carpan) && level.canSeeSky(p.blockPosition())) {
             Gozetleyici.dogur(p, level, r, st);
         }
 
-        // 10) Nadir jumpscare: bekleme süresi dolmuşsa
+        // 11) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
         long beklemeTick = Config.JUMPSCARE_BEKLEME_DK.get() * 1200L;
         if (gece && zaman - st.sonJumpscare > beklemeTick
+                && k >= Config.JUMPSCARE_MIN_KORKU.get()
                 && r.nextFloat() < sans(Config.JUMPSCARE_SANS.get().floatValue(), carpan)) {
             jumpscare(p, st, zaman);
         }
 
-        // 11) Korku yüksekken kalp atışı
-        if (st.korku > 50f && r.nextFloat() < (st.korku - 50f) / 200f) {
+        // 12) Korku yüksekken kalp atışı
+        if (k > 50f && r.nextFloat() < (k - 50f) / 200f) {
             p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.0f, 1.0f);
         }
     }
@@ -147,8 +164,11 @@ final class Olaylar {
         }
     }
 
+    /** Gerçek jumpscare: görüntü + ses, ardından korku düşer ve rahatlama başlar. */
     static void jumpscare(ServerPlayer p, PlayerState st, long zaman) {
         st.sonJumpscare = zaman;
+        st.rahatlamaBitis = zaman + RAHATLAMA_TICK;
+        st.korku = Math.max(0f, st.korku - RAHATLAMA_DUSUS);
         Net.jumpscare(p);
     }
 

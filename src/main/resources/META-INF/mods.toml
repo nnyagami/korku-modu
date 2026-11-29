@@ -4,9 +4,9 @@ license="MIT"
 
 [[mods]]
 modId="korkumodu"
-version="1.0.0"
-displayName="Basit Korku Modu"
-description='''Geceleri tuhaf sesler, fısıltılar ve arkandan beliren gölgeler.'''
+version="1.1.0"
+displayName="Korku Modu"
+description='''Gece gerilim döngüsü: yükselen korku, sahte alarmlar, yaklaşan adımlar, gözetleyici ve nadir ama sert jumpscare.'''
 
 [[dependencies.korkumodu]]
 modId="forge"
