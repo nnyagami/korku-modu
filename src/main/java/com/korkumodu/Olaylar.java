@@ -1,0 +1,185 @@
+package com.korkumodu;
+
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** Rastgele gerilim olayları. Oyuncu başına ve korku seviyesine göre ölçeklenir. */
+final class Olaylar {
+
+    private static final SoundEvent[] AMBIENT = {
+        SoundEvents.ENDERMAN_STARE, SoundEvents.GHAST_AMBIENT,
+        SoundEvents.WITHER_AMBIENT, SoundEvents.ZOMBIE_AMBIENT
+    };
+
+    private static final SoundEvent[] SAHTE = {
+        SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP,
+        SoundEvents.WOODEN_DOOR_OPEN, SoundEvents.WOODEN_DOOR_CLOSE,
+        SoundEvents.CHEST_OPEN
+    };
+
+    private static final SoundEvent[] ADIM = {
+        SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP, SoundEvents.ZOMBIE_STEP
+    };
+
+    // Genel mesajlar (isim içermez)
+    private static final String[] GENEL = {
+        "Arkanda biri var...",
+        "Seni izliyorum.",
+        "Yalnız değilsin.",
+        "Kaçamazsın.",
+        "Işıkları söndürme..."
+    };
+
+    // Kişisel mesajlar (%s = hedef isim)
+    private static final String[] ISIMLI = {
+        "%s... seni görüyorum.",
+        "%s, arkana bakma.",
+        "Neden hâlâ buradasın, %s?",
+        "%s, yalnız değilsin."
+    };
+
+    private Olaylar() {}
+
+    /** Her 5 saniyede bir çağrılır. */
+    static void calistir(ServerPlayer p, ServerLevel level, PlayerState st, boolean gece, float carpan) {
+        RandomSource r = p.getRandom();
+        long zaman = level.getGameTime();
+        boolean kisisel = Config.KISISEL_SAKALAR.get();
+        String isim = Config.HEDEF_ISIM.get();
+
+        // 1) Ortam sesleri: gece sık, gündüz nadir
+        if (r.nextFloat() < sans(gece ? 0.20f : 0.04f, carpan)) {
+            Net.ses(p, pick(r, AMBIENT), r.nextInt(361) - 180, 4 + r.nextInt(5),
+                    1.0f, 0.6f + r.nextFloat() * 0.4f);
+        }
+
+        // 2) Arkadan sahte sesler (adım, kapı, sandık)
+        if (gece && r.nextFloat() < sans(0.10f, carpan)) {
+            Net.ses(p, pick(r, SAHTE), r.nextInt(81) - 40, 4 + r.nextInt(6), 1.0f, 0.9f);
+        }
+
+        // 3) Yaklaşan adımlar: birkaç saniyede yaklaşıp kapıyı kapatır
+        if (gece && st.adimKalan == 0 && r.nextFloat() < sans(0.05f, carpan)) {
+            st.adimKalan = 6;
+            st.adimSonraki = zaman;
+            st.adimMesafe = 14f;
+            st.adimAci = r.nextInt(41) - 20;
+        }
+
+        // 4) Arkadan kısık fısıltı
+        if (gece && r.nextFloat() < sans(0.05f, carpan)) {
+            Net.ses(p, SoundEvents.AMBIENT_CAVE, r.nextInt(61) - 30, 3, 1.5f, 0.5f);
+        }
+
+        // 5) Yakındaki meşalelerin düşmesi
+        if (gece && Config.ISIK_SONDURME.get() && r.nextFloat() < sans(0.04f, carpan)) {
+            isikSondur(p, level, r);
+        }
+
+        // 6) Mesajlar: kişisel olanlar daha nadir (azaltıldı)
+        if (r.nextFloat() < sans(0.05f, carpan)) {
+            if (kisisel && r.nextFloat() < 0.35f) {
+                mesajGonder(p, String.format(ISIMLI[r.nextInt(ISIMLI.length)], isim), r);
+            } else {
+                mesajGonder(p, GENEL[r.nextInt(GENEL.length)], r);
+            }
+        }
+
+        // 7) Çok nadir kişisel şakalar
+        if (kisisel && gece && r.nextFloat() < sans(0.012f, carpan)) {
+            p.sendSystemMessage(Component.literal("<Herobrine> " + isim + ", arkana bak."));
+        }
+        if (kisisel && gece && r.nextFloat() < sans(0.006f, carpan)) {
+            p.sendSystemMessage(Component.translatable("multiplayer.player.left", p.getDisplayName())
+                    .withStyle(ChatFormatting.YELLOW));
+            p.sendSystemMessage(Component.literal("<" + p.getName().getString() + "> neden arkamdasın"));
+        }
+
+        // 8) Ani karanlık (korku yüksekken daha sık)
+        if (st.korku > 25f && r.nextFloat() < sans(0.03f, carpan)) {
+            p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false));
+        }
+
+        // 9) Gözetleyici doğurma (açık havada, geceleri)
+        if (gece && Config.GOZETLEYICI.get() && st.golgeId == null
+                && r.nextFloat() < sans(0.06f, carpan) && level.canSeeSky(p.blockPosition())) {
+            Gozetleyici.dogur(p, level, r, st);
+        }
+
+        // 10) Nadir jumpscare: bekleme süresi dolmuşsa
+        long beklemeTick = Config.JUMPSCARE_BEKLEME_DK.get() * 1200L;
+        if (gece && zaman - st.sonJumpscare > beklemeTick
+                && r.nextFloat() < sans(Config.JUMPSCARE_SANS.get().floatValue(), carpan)) {
+            jumpscare(p, st, zaman);
+        }
+
+        // 11) Korku yüksekken kalp atışı
+        if (st.korku > 50f && r.nextFloat() < (st.korku - 50f) / 200f) {
+            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.0f, 1.0f);
+        }
+    }
+
+    /** Her tick çağrılır: yaklaşan adım dizisini ilerletir. */
+    static void siraIsle(ServerPlayer p, ServerLevel level, PlayerState st) {
+        if (st.adimKalan <= 0) return;
+        long zaman = level.getGameTime();
+        if (zaman < st.adimSonraki) return;
+
+        RandomSource r = p.getRandom();
+        st.adimKalan--;
+        if (st.adimKalan > 0) {
+            Net.ses(p, pick(r, ADIM), st.adimAci, st.adimMesafe, 1.0f, 0.85f + r.nextFloat() * 0.3f);
+            st.adimMesafe -= 2.0f;
+            st.adimSonraki = zaman + 14;
+        } else {
+            Net.ses(p, SoundEvents.WOODEN_DOOR_CLOSE, st.adimAci, 3.0f, 1.2f, 0.9f);
+        }
+    }
+
+    static void jumpscare(ServerPlayer p, PlayerState st, long zaman) {
+        st.sonJumpscare = zaman;
+        Net.jumpscare(p);
+    }
+
+    private static void isikSondur(ServerPlayer p, ServerLevel level, RandomSource r) {
+        BlockPos merkez = p.blockPosition();
+        for (int i = 0; i < 80; i++) {
+            BlockPos bp = merkez.offset(r.nextInt(21) - 10, r.nextInt(5) - 2, r.nextInt(21) - 10);
+            BlockState s = level.getBlockState(bp);
+            if (s.is(Blocks.TORCH) || s.is(Blocks.WALL_TORCH)) {
+                level.destroyBlock(bp, true); // meşale düşer, oyuncu alabilir
+                level.playSound(null, bp.getX() + 0.5, bp.getY() + 0.5, bp.getZ() + 0.5,
+                        SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 1.0f);
+                return;
+            }
+        }
+    }
+
+    private static void mesajGonder(ServerPlayer p, String m, RandomSource r) {
+        Component c = Component.literal(m).withStyle(ChatFormatting.DARK_RED);
+        if (r.nextBoolean()) {
+            p.displayClientMessage(c, true);
+        } else {
+            p.sendSystemMessage(c);
+        }
+    }
+
+    private static float sans(float taban, float carpan) {
+        return Math.min(0.95f, taban * carpan);
+    }
+
+    private static <T> T pick(RandomSource r, T[] dizi) {
+        return dizi[r.nextInt(dizi.length)];
+    }
+}
