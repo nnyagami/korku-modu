@@ -79,7 +79,7 @@ final class Olaylar {
 
         // 4) Arkadan kısık fısıltı
         if (gece && r.nextFloat() < sans(0.05f, carpan)) {
-            Net.ses(p, SoundEvents.AMBIENT_CAVE, r.nextInt(61) - 30, 3, 1.5f, 0.5f);
+            Net.ses(p, SoundEvents.AMBIENT_CAVE.value(), r.nextInt(61) - 30, 3, 1.5f, 0.5f);
         }
 
         // 5) Yakındaki meşalelerin düşmesi
