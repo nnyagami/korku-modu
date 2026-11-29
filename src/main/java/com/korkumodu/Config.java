@@ -18,6 +18,8 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue GOZETLEYICI;
     public static final ForgeConfigSpec.BooleanValue ISIK_SONDURME;
     public static final ForgeConfigSpec.BooleanValue KORKU_HUD;
+    public static final ForgeConfigSpec.BooleanValue SIS;
+    public static final ForgeConfigSpec.BooleanValue KAYIT_NOTLARI;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -47,6 +49,10 @@ public final class Config {
                 .define("isikSondurme", true);
         KORKU_HUD = b.comment("Korku barı ve kenar kararması gösterilsin mi? (sadece istemci)")
                 .define("korkuHud", true);
+        SIS = b.comment("Korku yükseldikçe sis (görüş mesafesi kısalması)? (sadece istemci)")
+                .define("sis", true);
+        KAYIT_NOTLARI = b.comment("Gece yere düşen toplanabilir kayıt notları (6 parça hikâye).")
+                .define("kayitNotlari", true);
         b.pop();
 
         SPEC = b.build();

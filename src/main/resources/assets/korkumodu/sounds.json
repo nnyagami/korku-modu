@@ -1,0 +1,7 @@
+{
+  "whisper": { "sounds": [ "korkumodu:whisper" ] },
+  "drone": { "sounds": [ "korkumodu:drone" ] },
+  "heartbeat": { "sounds": [ "korkumodu:heartbeat" ] },
+  "slam": { "sounds": [ "korkumodu:slam" ] },
+  "chime": { "sounds": [ "korkumodu:chime" ] }
+}

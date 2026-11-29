@@ -25,6 +25,11 @@ public final class ClientHud {
         hedef = deger;
     }
 
+    /** Ekranda yumuşatılmış korku değeri (sis gibi diğer istemci efektleri için). */
+    public static float getGorunen() {
+        return gorunen;
+    }
+
     @SubscribeEvent
     public static void onOverlay(RenderGuiOverlayEvent.Post e) {
         if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;

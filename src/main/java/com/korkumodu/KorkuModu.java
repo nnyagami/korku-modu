@@ -7,13 +7,16 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 @Mod("korkumodu")
 public class KorkuModu {
@@ -22,6 +25,7 @@ public class KorkuModu {
 
     public KorkuModu() {
         Net.register();
+        ModRegistry.register(FMLJavaModLoadingContext.get().getModEventBus());
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, Config.SPEC);
         MinecraftForge.EVENT_BUS.register(this);
     }
@@ -67,6 +71,15 @@ public class KorkuModu {
             st.senkron = 0;
             Net.korku(p, st.korku);
         }
+    }
+
+    /** Kayıt notu toplanınca ilerlemeyi kaydet. */
+    @SubscribeEvent
+    public void onPickup(EntityItemPickupEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        ItemStack s = e.getItem().getItem();
+        if (s.getItem() != ModRegistry.NOT.get()) return;
+        Notlar.topla(p, s);
     }
 
     @SubscribeEvent

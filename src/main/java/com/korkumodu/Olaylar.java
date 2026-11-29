@@ -25,11 +25,6 @@ final class Olaylar {
     /** Jumpscare sonrası korku düşüşü. */
     static final float RAHATLAMA_DUSUS = 30f;
 
-    private static final SoundEvent[] AMBIENT = {
-        SoundEvents.ENDERMAN_STARE, SoundEvents.GHAST_AMBIENT,
-        SoundEvents.WITHER_AMBIENT, SoundEvents.ZOMBIE_AMBIENT
-    };
-
     private static final SoundEvent[] SAHTE = {
         SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP,
         SoundEvents.WOODEN_DOOR_OPEN, SoundEvents.WOODEN_DOOR_CLOSE,
@@ -57,6 +52,14 @@ final class Olaylar {
 
     private Olaylar() {}
 
+    /** Ortam sesleri (özel uğultu dahil). Kayıt sesleri tanımlandıktan sonra çağrılmalı. */
+    private static SoundEvent[] ambient() {
+        return new SoundEvent[] {
+            SoundEvents.ENDERMAN_STARE, SoundEvents.GHAST_AMBIENT,
+            SoundEvents.WITHER_AMBIENT, ModRegistry.UGULTU.get()
+        };
+    }
+
     /** Her 5 saniyede bir çağrılır. */
     static void calistir(ServerPlayer p, ServerLevel level, PlayerState st, boolean gece, float carpan) {
         RandomSource r = p.getRandom();
@@ -68,7 +71,8 @@ final class Olaylar {
 
         // 1) Ortam sesleri: rahatlama döneminde de çalabilir (sadece sessiz arka plan)
         if (r.nextFloat() < sans(gece ? 0.20f : 0.04f, carpan)) {
-            Net.ses(p, pick(r, AMBIENT), r.nextInt(361) - 180, 4 + r.nextInt(5),
+            SoundEvent[] amb = ambient();
+            Net.ses(p, amb[r.nextInt(amb.length)], r.nextInt(361) - 180, 4 + r.nextInt(5),
                     1.0f, 0.6f + r.nextFloat() * 0.4f);
         }
 
@@ -81,7 +85,7 @@ final class Olaylar {
 
         // 3) Sahte alarm: sert bir çarpma, sonra hiçbir şey (görüntü yok). Korkuyu tırmandırır.
         if (gece && k >= 35f && r.nextFloat() < sans(0.02f, carpan)) {
-            Net.ses(p, SoundEvents.WOODEN_DOOR_CLOSE, r.nextInt(61) - 30, 5, 2.0f, 0.5f);
+            Net.ses(p, ModRegistry.CARPMA.get(), r.nextInt(61) - 30, 5, 2.0f, 0.5f);
             st.korku = Math.min(100f, st.korku + 4f);
         }
 
@@ -95,7 +99,7 @@ final class Olaylar {
 
         // 5) Arkadan kısık fısıltı
         if (gece && r.nextFloat() < sans(0.05f, carpan)) {
-            Net.ses(p, SoundEvents.AMBIENT_CAVE.value(), r.nextInt(61) - 30, 3, 1.5f, 0.5f);
+            Net.ses(p, ModRegistry.FISILTI.get(), r.nextInt(61) - 30, 3, 1.5f, 0.5f);
         }
 
         // 6) Meşalelerin düşmesi
@@ -133,7 +137,13 @@ final class Olaylar {
             Gozetleyici.dogur(p, level, r, st);
         }
 
-        // 11) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
+        // 11) Kayıt notu: gece yere düşer, oyuncu hepsini bulana kadar
+        if (gece && Config.KAYIT_NOTLARI.get() && !Notlar.hepsiBulundu(p)
+                && r.nextFloat() < sans(0.012f, carpan)) {
+            Notlar.spawn(p, level, r);
+        }
+
+        // 12) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
         long beklemeTick = Config.JUMPSCARE_BEKLEME_DK.get() * 1200L;
         if (gece && zaman - st.sonJumpscare > beklemeTick
                 && k >= Config.JUMPSCARE_MIN_KORKU.get()
@@ -141,9 +151,9 @@ final class Olaylar {
             jumpscare(p, st, zaman);
         }
 
-        // 12) Korku yüksekken kalp atışı
+        // 13) Korku yüksekken kalp atışı
         if (k > 50f && r.nextFloat() < (k - 50f) / 200f) {
-            p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, 1.0f, 1.0f);
+            p.playNotifySound(ModRegistry.KALP.get(), SoundSource.AMBIENT, 1.0f, 1.0f);
         }
     }
 
