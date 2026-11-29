@@ -1,4 +1,4 @@
-# Korku Modu 1.1.0 (Minecraft 1.20.1 · Forge 47.3.0)
+# Korku Modu 1.2.0 (Minecraft 1.20.1 · Forge 47.3.0)
 
 Gece gerilim döngüsüyle çalışan bir korku modu. Korku yavaş yavaş tırmanır, sert bir jumpscare
 ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden başlar.
@@ -16,6 +16,10 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 
 ## Özellikler
 
+- **Kayıt notları:** Geceleri yere 6 parçalık bir hikâyenin notu düşer. Sağ tıklayıp okuyabilirsin,
+  her yeni not zil sesiyle ilerlemeyi gösterir. İlerleme oyuncuya özeldir ve kayıtta saklanır.
+- **Özel sesler:** Fısıltı, uğultu, kalp atışı, çarpma ve zil sesleri moda özeldir.
+- **Sis:** Korku yükseldikçe görüş mesafesi kısalır.
 - **Korku barı ve kenar nabzı:** Ekranın sol altında bir bar var. Korku arttıkça kenarlar
   kararır ve kalp atışı gibi nabız atar; nabız hızı korkuyla birlikte artar.
 - **Gözetleyici:** Açık havada, arkandan 28 blok uzakta doğar. Bakmadığında yaklaşır,
@@ -40,11 +44,13 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 | `ozellikler.gozetleyici` | `true` | Gözetleyici açık mı |
 | `ozellikler.isikSondurme` | `true` | Meşale düşürme açık mı |
 | `ozellikler.korkuHud` | `true` | Korku barı ve kenar nabzı (sadece istemci) |
+| `ozellikler.sis` | `true` | Korku arttıkça sis (sadece istemci) |
+| `ozellikler.kayitNotlari` | `true` | Toplanabilir kayıt notları |
 
 ## Kurulum
 
 1. Forge 1.20.1 (47.3.0) kur.
-2. `korkumodu-1.1.0.jar` dosyasını `.minecraft/mods` klasörüne at.
+2. `korkumodu-1.2.0.jar` dosyasını `.minecraft/mods` klasörüne at.
 3. Çok oyunculu oynanacaksa mod hem sunucuda hem istemcide kurulu olmalı (jumpscare paketi için).
 
 ## Derleme
@@ -53,7 +59,7 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 gradle build
 ```
 
-Çıktı: `build/libs/korkumodu-1.1.0.jar`. GitHub Actions workflow'u her push'ta jar'ı
+Çıktı: `build/libs/korkumodu-1.2.0.jar`. GitHub Actions workflow'u her push'ta jar'ı
 `KorkuModu-jar` artifact'ı olarak üretir. Derleme hata verirse hata satırları workflow
 çalışmasının annotation'larında görünür.
 
