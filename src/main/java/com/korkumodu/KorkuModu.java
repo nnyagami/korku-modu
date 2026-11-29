@@ -30,6 +30,11 @@ public class KorkuModu {
     // Kurbanın adı: mesajlarda bu isim kullanılır. İstediğin gibi değiştir.
     private static final String HEDEF = "Doğukan";
 
+    // Nadir jumpscare: iki jumpscare arası en az 10 dakika (12000 tick)
+    private static final long JUMPSCARE_BEKLEME = 12000L;
+    // Her kontrolde (5 saniyede bir, geceleri) ihtimal: ~%0.3 -> ortalama yarım saate yakın
+    private static final float JUMPSCARE_IHTIMAL = 0.003f;
+
     private static final String[] MESAJLAR = {
         "%s... seni görüyorum.",
         "%s, arkana bakma.",
@@ -40,8 +45,10 @@ public class KorkuModu {
 
     private UUID golgeId = null;
     private int bakmaSayaci = 0;
+    private long sonJumpscare = -1000000L; // oyun zamanı (tick)
 
     public KorkuModu() {
+        Net.register();
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -71,6 +78,13 @@ public class KorkuModu {
         }
 
         if (!gece) return;
+
+        long zaman = level.getGameTime();
+
+        // Nadir jumpscare: bekleme süresi dolduysa küçük bir ihtimalle
+        if (zaman - sonJumpscare > JUMPSCARE_BEKLEME && r.nextFloat() < JUMPSCARE_IHTIMAL) {
+            jumpscare(p, zaman);
+        }
 
         // Sahte sesler: arkandan adım, kapı, sandık
         if (r.nextFloat() < 0.12f) {
@@ -117,6 +131,11 @@ public class KorkuModu {
         if (golgeId == null && r.nextFloat() < 0.12f && level.canSeeSky(p.blockPosition())) {
             golgeDogur(p, level, r);
         }
+    }
+
+    private void jumpscare(ServerPlayer p, long zaman) {
+        sonJumpscare = zaman;
+        Net.jumpscare(p);
     }
 
     private void golgeDogur(ServerPlayer p, ServerLevel level, RandomSource r) {
@@ -171,8 +190,8 @@ public class KorkuModu {
         }
         bakmaSayaci = 0;
 
-        if (mesafe < 3.5) { // yakalandın
-            p.playNotifySound(SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, 1.5f, 0.6f);
+        if (mesafe < 3.5) { // yakalandın: jumpscare + kısa körlük
+            jumpscare(p, p.serverLevel().getGameTime());
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
             p.displayClientMessage(Component.literal(HEDEF + "...").withStyle(ChatFormatting.DARK_RED), true);
             golge.discard();
