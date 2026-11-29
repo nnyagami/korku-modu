@@ -17,7 +17,15 @@ jobs:
         with:
           gradle-version: 8.1.1
       - name: Derle
-        run: gradle build
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle build --console=plain 2>&1 | tee build.log
+      - name: Hata ozeti
+        if: failure()
+        shell: bash
+        run: |
+          grep -E -A2 "error:|What went wrong|Could not|Execution failed" build.log | head -60 | sed 's/^/::error::/' || true
       - uses: actions/upload-artifact@v4
         with:
           name: KorkuModu-jar
