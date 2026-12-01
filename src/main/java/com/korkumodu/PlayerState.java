@@ -28,6 +28,10 @@ final class PlayerState {
     long kirkSure = 0L;
     long kirkBekleme = 0L;
     int kirkSes = 0;
+    long kirkSaldiri = 0L;
+
+    /** Fısıldayan'ın ses sayacı (tick, 5'er artar): 3 saniyelik mp3 çağrısı ve ayak sesleri için. */
+    int fisSes = 0;
 
     /** Yaklaşan adımlar dizisi. */
     int adimKalan = 0;

@@ -4,10 +4,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
@@ -17,9 +17,9 @@ import net.minecraft.world.phys.Vec3;
  * Kırkayak davranışı (sadece karanlık mağaralarda):
  * - Doğma: oyuncunun 14-22 blok ötesinde, bakış alanının dışında, zemine oturarak.
  * - Bakılmadığında oyuncuya yaklaşır ve arada bir tık sesi çıkarır.
- * - Oyuncu ona bakınca olduğu yerde donar (hareket ve sesler durur).
- * - Bakılmadan yakına (2.5 blok) gelirse fısıltıyla kaybolur, korkuyu biraz artırır.
- * - Zarar vermez. 90 saniye sonra kendiliğinden gider; her doğuştan sonra 20 dakika bekleme.
+ * - Oyuncu ona bakınca olduğu yerde donar.
+ * - Yakınına (3 blok) gelince oyuncuya saldırır: her 1.5 saniyede bir hasar (haç engeller).
+ * - 90 saniye sonra kendiliğinden gider; her doğuştan sonra 20 dakika bekleme.
  */
 final class KirkayakYonetici {
 
@@ -31,8 +31,10 @@ final class KirkayakYonetici {
     static final double GORUS_ESIGI = 0.6;
     /** Bu mesafeden uzaktaki kırkayağa bakılmış sayılmaz. */
     static final double GORUNME_MESAFE = 40.0;
-    /** Bakılmadan bu mesafeye gelirse kaybolur. */
-    static final double YOK_OLMA_MESAFE = 2.5;
+    /** Bu mesafeye gelince oyuncuya saldırır. */
+    static final double SALDIRI_MESAFE = 3.0;
+    /** İki saldırı arasındaki süre (tick): 1.5 saniye. */
+    static final long SALDIRI_ARALIK = 30L;
     /** Bu mesafeden uzaklaşırsa kendiliğinden kaldırılır. */
     static final double IPTAL_MESAFE = 48.0;
     /** Tık sesi aralığı (tick). Yönet her 5 tickte çağrıldığı için 40 = 2 saniye. */
@@ -76,6 +78,7 @@ final class KirkayakYonetici {
             Kirkayak k = ModRegistry.KIRKAYAK.get().create(level);
             if (k == null) return;
             k.moveTo(x, y, z, p.getYRot(), 0.0f);
+            k.setHealth(k.getMaxHealth());
             k.setPersistenceRequired();
             level.addFreshEntity(k);
 
@@ -83,6 +86,7 @@ final class KirkayakYonetici {
             st.kirkSure = zaman;
             st.kirkBekleme = zaman + BEKLEME_TICK;
             st.kirkSes = 0;
+            st.kirkSaldiri = 0L;
             return;
         }
     }
@@ -103,7 +107,7 @@ final class KirkayakYonetici {
         return Integer.MIN_VALUE;
     }
 
-    /** Her 5 tickte bir çağrılır: kırkayağı hareket ettirir, sesini çalar veya kaldırır. */
+    /** Her 5 tickte bir çağrılır: kırkayağı hareket ettirir, sesini çalar, saldırır veya kaldırır. */
     static void yonet(ServerPlayer p, ServerLevel level, PlayerState st) {
         Entity e = level.getEntity(st.kirkId);
         if (!(e instanceof Kirkayak k) || !k.isAlive()) {
@@ -125,11 +129,22 @@ final class KirkayakYonetici {
             return;
         }
 
-        // Tık sesi: bakılsa da bakılmasa da gerilim sürsün diye yakınken çalar
+        // Tık sesi: gerilim sürsün diye yakınken çalar
         st.kirkSes += 5;
         if (st.kirkSes >= SES_ARALIK) {
             st.kirkSes = 0;
-            sesCal(p, k, p.getRandom());
+            Net.sesKonum(p, ModRegistry.KIRK_TIK.get(), k.getX(), k.getZ(), 0.7f,
+                    0.9f + p.getRandom().nextFloat() * 0.2f);
+        }
+
+        // Yakınına gelince saldırır (bakılıyor olsa bile)
+        if (mesafe < SALDIRI_MESAFE) {
+            k.getNavigation().stop();
+            if (zaman >= st.kirkSaldiri) {
+                st.kirkSaldiri = zaman + SALDIRI_ARALIK;
+                saldiri(p, level, k);
+            }
+            return;
         }
 
         // Ona bakılıyorsa olduğu yerde donar
@@ -138,14 +153,18 @@ final class KirkayakYonetici {
             return;
         }
 
-        // Bakılmadan yanına geldiyse fısıltıyla kaybolur
-        if (mesafe < YOK_OLMA_MESAFE) {
-            kaybol(p, st, k);
-            return;
-        }
-
         // Bakılmıyor: oyuncuya doğru süzül
         k.getNavigation().moveTo(p.getX(), p.getY(), p.getZ(), 0.5);
+    }
+
+    /** Oyuncuya vurur. Koruyucu haç varsa hasarı engeller ve haç dayanıklılığından düşer. */
+    private static void saldiri(ServerPlayer p, ServerLevel level, Kirkayak k) {
+        ItemStack hac = HacItem.bul(p);
+        if (hac != null) {
+            HacItem.kullan(p, hac);
+            return;
+        }
+        p.hurt(level.damageSources().mobAttack(k), Config.KIRKAYAK_HASAR.get().floatValue());
     }
 
     /** Oyuncunun bakış yönünde ve duvar arkasında değilse kırkayağa bakılıyor sayılır. */
@@ -158,25 +177,6 @@ final class KirkayakYonetici {
         HitResult sonuc = level.clip(new ClipContext(p.getEyePosition(), hedef,
                 ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
         return sonuc.getType() == HitResult.Type.MISS;
-    }
-
-    /** Kırkayağın oyuncuya göre konumunu hesaplayıp sadece o oyuncuya ses çalar. */
-    private static void sesCal(ServerPlayer p, Kirkayak k, RandomSource r) {
-        double dx = k.getX() - p.getX();
-        double dz = k.getZ() - p.getZ();
-        double m = Math.sqrt(dx * dx + dz * dz);
-        if (m < 0.5 || m > 24.0) return;
-        // ClientSound: x = px - sin(rad)*m, z = pz + cos(rad)*m, rad = yaw + 180 + aci
-        float aci = Mth.wrapDegrees((float) (Math.toDegrees(Math.atan2(-dx, dz)) - (p.getYRot() + 180.0)));
-        float pitch = 0.9f + r.nextFloat() * 0.2f;
-        Net.ses(p, ModRegistry.KIRK_TIK.get(), aci, (float) m, 0.7f, pitch);
-    }
-
-    /** Bakılmadan yakına gelen kırkayak: fısıltı, hafif korku artışı, sessizce kaybolur. */
-    private static void kaybol(ServerPlayer p, PlayerState st, Kirkayak k) {
-        Net.ses(p, ModRegistry.FISILTI.get(), 0.0f, 2.0f, 1.0f, 0.6f);
-        st.korku = Math.min(100f, st.korku + 8f);
-        kaldir(k, st);
     }
 
     private static void kaldir(Kirkayak k, PlayerState st) {

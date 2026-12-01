@@ -195,7 +195,7 @@ final class Olaylar {
             p.sendSystemMessage(Component.literal("Haç seni korudu. Bu sefer.").withStyle(ChatFormatting.GOLD));
             return;
         }
-        Net.jumpscare(p);
+        Net.jumpscare(p, p.getRandom().nextInt(ClientJumpscare.TUR_SAYISI));
     }
 
     private static void isikSondur(ServerPlayer p, ServerLevel level, RandomSource r) {

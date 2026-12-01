@@ -3,6 +3,7 @@ package com.korkumodu;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.Mth;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -29,9 +30,9 @@ public final class Net {
                 SesPacket::encode, SesPacket::new, SesPacket::handle);
     }
 
-    /** Sadece bu oyuncunun istemcisinde 1 saniyelik jumpscare. */
-    public static void jumpscare(ServerPlayer p) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new JumpscarePacket());
+    /** Sadece bu oyuncunun istemcisinde jumpscare. tur: 0, 1 veya 2 (her biri %33). */
+    public static void jumpscare(ServerPlayer p, int tur) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new JumpscarePacket(tur));
     }
 
     /** Korku seviyesini oyuncunun HUD'ına gönder. */
@@ -47,5 +48,15 @@ public final class Net {
         ResourceLocation id = ForgeRegistries.SOUND_EVENTS.getKey(s);
         if (id == null) return;
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SesPacket(id, aci, mesafe, vol, pitch));
+    }
+
+    /** Sesi dünyadaki (x, z) konumundan çalar: istemcide aynı yere yerleştirilir. */
+    public static void sesKonum(ServerPlayer p, SoundEvent s, double x, double z, float vol, float pitch) {
+        double dx = x - p.getX();
+        double dz = z - p.getZ();
+        double m = Math.sqrt(dx * dx + dz * dz);
+        // ClientSound: x = px - sin(rad)*m, z = pz + cos(rad)*m, rad = yaw + 180 + aci
+        float aci = Mth.wrapDegrees((float) (Math.toDegrees(Math.atan2(-dx, dz)) - (p.getYRot() + 180.0)));
+        ses(p, s, aci, (float) Math.max(0.5, m), vol, pitch);
     }
 }

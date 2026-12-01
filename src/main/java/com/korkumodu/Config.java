@@ -23,6 +23,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue KORKU_HUD;
     public static final ForgeConfigSpec.BooleanValue SIS;
     public static final ForgeConfigSpec.BooleanValue KIRKAYAK;
+    public static final ForgeConfigSpec.DoubleValue KIRKAYAK_HASAR;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -62,6 +63,8 @@ public final class Config {
                 .define("sis", true);
         KIRKAYAK = b.comment("Gizli kırkayak (karanlık mağaralarda sessizce yaklaşır, zarar vermez) açık mı?")
                 .define("kirkayak", true);
+        KIRKAYAK_HASAR = b.comment("Kırkayağın oyuncuya tek vuruşta verdiği hasar (2 = 1 kalp). Haç varsa engellenir.")
+                .defineInRange("kirkayakHasar", 4.0, 0.0, 20.0);
         b.pop();
 
         SPEC = b.build();

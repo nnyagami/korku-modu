@@ -22,6 +22,6 @@ public class KirkayakRenderer extends MobRenderer<Kirkayak, KirkayakModel> {
 
     @Override
     protected void scale(Kirkayak k, PoseStack ps, float kismiTick) {
-        ps.scale(2.0f, 2.0f, 2.0f);
+        ps.scale(3.2f, 3.2f, 3.2f);
     }
 }

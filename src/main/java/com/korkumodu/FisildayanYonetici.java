@@ -1,7 +1,6 @@
 package com.korkumodu;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,7 +15,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Fısıldayan davranışı: karanlıkta (ışık < 8) yaklaşır, aydınlıkta geri çekilir.
+ * Fısıldayan davranışı: karanlıkta oyuncuya yürür, aydınlıkta (meşale, fener) geri çekilir.
+ * Yürürken ayak sesi çıkarır. Oyuncudan 10 bloktan uzaktayken 3 saniyede bir mp3 çağrısı yapar.
  * 2 bloktan yakına gelirse saldırır (haç varsa püskürtülür). 2 dakika sonra kaybolur.
  */
 final class FisildayanYonetici {
@@ -25,6 +25,8 @@ final class FisildayanYonetici {
     static final long OMUR_TICK = 120L * 20L;
     /** Saldırıdan sonra yeni bir Fısıldayan için bekleme (tick): 5 dakika. */
     static final long BEKLEME_TICK = 5L * 60L * 20L;
+    /** Bu mesafeden uzaktayken mp3 çağrısı yapılır (blok). */
+    static final double CAGRI_MESAFE = 10.0;
 
     private FisildayanYonetici() {}
 
@@ -41,18 +43,18 @@ final class FisildayanYonetici {
         Fisildayan f = ModRegistry.FISILDAYAN.get().create(level);
         if (f == null) return;
         f.moveTo(x, y, z, p.getYRot(), 0.0f);
-        f.setNoAi(true);
         f.setPersistenceRequired();
         level.addFreshEntity(f);
 
         st.fisId = f.getUUID();
         st.fisSure = level.getGameTime();
+        st.fisSes = 0;
     }
 
-    /** Her 5 tickte bir çağrılır: Fısıldayan'ı hareket ettirir veya kaldırır. */
+    /** Her 5 tickte bir çağrılır: Fısıldayan'ı yürütür, seslerini çalar veya kaldırır. */
     static void yonet(ServerPlayer p, ServerLevel level, boolean gece, PlayerState st) {
-        Entity f = level.getEntity(st.fisId);
-        if (f == null || !f.isAlive()) {
+        Entity e = level.getEntity(st.fisId);
+        if (!(e instanceof Fisildayan f) || !f.isAlive()) {
             st.fisId = null;
             return;
         }
@@ -76,16 +78,28 @@ final class FisildayanYonetici {
             return;
         }
 
-        // Karanlıkta yaklaş, aydınlıkta (meşale, fener) geri çekil
-        Vec3 yon = fark.normalize();
+        // Karanlıkta oyuncuya yürür, aydınlıkta (meşale, fener) geri çekilir
         int isik = level.getMaxLocalRawBrightness(f.blockPosition());
-        double adim = isik >= 8 ? -0.25 : 0.45;
-        double nx = f.getX() + yon.x * adim;
-        double nz = f.getZ() + yon.z * adim;
-        int ny = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (int) Math.floor(nx), (int) Math.floor(nz));
-        f.teleportTo(nx, ny, nz);
-        f.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+        if (isik >= 8) {
+            Vec3 geri = f.position().subtract(fark.normalize().scale(6.0));
+            f.getNavigation().moveTo(geri.x, geri.y, geri.z, 1.1);
+        } else {
+            f.getNavigation().moveTo(p.getX(), p.getY(), p.getZ(), 1.2);
+        }
+        f.getLookControl().setLookAt(p, 30.0f, 30.0f);
+
+        // Ses: yürürken her saniye ayak sesi, oyuncudan uzaktayken 3 saniyede bir mp3 çağrısı
+        st.fisSes += 5;
+        if (st.fisSes % 20 == 0) {
+            Net.sesKonum(p, ModRegistry.FIS_ADIM.get(), f.getX(), f.getZ(), 2.0f,
+                    0.8f + p.getRandom().nextFloat() * 0.1f);
+        }
+        if (st.fisSes >= 60) {
+            st.fisSes = 0;
+            if (mesafe > CAGRI_MESAFE) {
+                Net.sesKonum(p, ModRegistry.FISILDAYAN_CAGRI.get(), f.getX(), f.getZ(), 4.0f, 1.0f);
+            }
+        }
     }
 
     private static void saldiri(ServerPlayer p, ServerLevel level, PlayerState st, Entity f) {

@@ -4,5 +4,9 @@
   "heartbeat": { "sounds": [ "korkumodu:heartbeat" ] },
   "slam": { "sounds": [ "korkumodu:slam" ] },
   "chime": { "sounds": [ "korkumodu:chime" ] },
-  "kirkayak_tik": { "sounds": [ "korkumodu:kirkayak_tik" ] }
+  "kirkayak_tik": { "sounds": [ "korkumodu:kirkayak_tik" ] },
+  "jumpscare_ulu": { "sounds": [ "korkumodu:jumpscare_ulu" ] },
+  "jumpscare_bas_tiz": { "sounds": [ "korkumodu:jumpscare_bas_tiz" ] },
+  "fisildayan_adim": { "sounds": [ "korkumodu:fisildayan_adim" ] },
+  "fisildayan_cagri": { "sounds": [ "korkumodu:fisildayan_cagri" ] }
 }

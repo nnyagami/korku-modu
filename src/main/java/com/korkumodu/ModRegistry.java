@@ -30,7 +30,7 @@ public final class ModRegistry {
 
     public static final RegistryObject<EntityType<Kirkayak>> KIRKAYAK = ENTITIES.register("kirkayak",
             () -> EntityType.Builder.of(Kirkayak::new, MobCategory.MONSTER)
-                    .sized(1.8f, 0.9f)
+                    .sized(2.8f, 1.5f)
                     .clientTrackingRange(8)
                     .build("korkumodu:kirkayak"));
 
@@ -40,6 +40,10 @@ public final class ModRegistry {
     public static final RegistryObject<SoundEvent> CARPMA = sound("slam");
     public static final RegistryObject<SoundEvent> ZIL = sound("chime");
     public static final RegistryObject<SoundEvent> KIRK_TIK = sound("kirkayak_tik");
+    public static final RegistryObject<SoundEvent> JUMP_ULU = sound("jumpscare_ulu");
+    public static final RegistryObject<SoundEvent> JUMP_BAS_TIZ = sound("jumpscare_bas_tiz");
+    public static final RegistryObject<SoundEvent> FIS_ADIM = sound("fisildayan_adim");
+    public static final RegistryObject<SoundEvent> FISILDAYAN_CAGRI = sound("fisildayan_cagri");
 
     private ModRegistry() {}
 
