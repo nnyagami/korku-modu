@@ -28,11 +28,18 @@ public final class ModRegistry {
                     .sized(0.6f, 1.95f)
                     .build("korkumodu:fisildayan"));
 
+    public static final RegistryObject<EntityType<Kirkayak>> KIRKAYAK = ENTITIES.register("kirkayak",
+            () -> EntityType.Builder.of(Kirkayak::new, MobCategory.MONSTER)
+                    .sized(1.8f, 0.9f)
+                    .clientTrackingRange(8)
+                    .build("korkumodu:kirkayak"));
+
     public static final RegistryObject<SoundEvent> FISILTI = sound("whisper");
     public static final RegistryObject<SoundEvent> UGULTU = sound("drone");
     public static final RegistryObject<SoundEvent> KALP = sound("heartbeat");
     public static final RegistryObject<SoundEvent> CARPMA = sound("slam");
     public static final RegistryObject<SoundEvent> ZIL = sound("chime");
+    public static final RegistryObject<SoundEvent> KIRK_TIK = sound("kirkayak_tik");
 
     private ModRegistry() {}
 

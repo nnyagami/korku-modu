@@ -61,8 +61,13 @@ public class KorkuModu {
         if (st.fisId != null) {
             FisildayanYonetici.yonet(p, level, gece, st);
         }
+        if (st.kirkId != null) {
+            KirkayakYonetici.yonet(p, level, st);
+        }
 
         if (p.tickCount % 100 != 0) return; // her 5 saniyede bir
+
+        KirkayakYonetici.dene(p, level, p.getRandom(), st);
 
         int zorluk = Math.max(1, Math.min(3, Config.ZORLUK.get()));
         float zorlukCarpan = zorluk == 1 ? 0.6f : (zorluk == 3 ? 1.5f : 1.0f);
@@ -97,6 +102,7 @@ public class KorkuModu {
 
     private void olusturAtributlar(EntityAttributeCreationEvent e) {
         e.put(ModRegistry.FISILDAYAN.get(), Fisildayan.ozellikler().build());
+        e.put(ModRegistry.KIRKAYAK.get(), Kirkayak.ozellikler().build());
     }
 
     private void sekmeIcerigi(BuildCreativeModeTabContentsEvent e) {
@@ -117,6 +123,10 @@ public class KorkuModu {
         if (st != null && st.fisId != null) {
             Entity fis = p.serverLevel().getEntity(st.fisId);
             if (fis != null) fis.discard();
+        }
+        if (st != null && st.kirkId != null) {
+            Entity kir = p.serverLevel().getEntity(st.kirkId);
+            if (kir != null) kir.discard();
         }
     }
 }

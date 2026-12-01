@@ -23,6 +23,12 @@ final class PlayerState {
     /** Jumpscare sonrası rahatlama döneminin bitiş zamanı (tick). Bu süre boyunca korku olayı yok. */
     long rahatlamaBitis = 0L;
 
+    /** Bu oyuncunun kırkayağı (yoksa null), doğduğu zaman, bir sonraki doğuş bekleme bitişi ve ses sayacı. */
+    UUID kirkId = null;
+    long kirkSure = 0L;
+    long kirkBekleme = 0L;
+    int kirkSes = 0;
+
     /** Yaklaşan adımlar dizisi. */
     int adimKalan = 0;
     long adimSonraki = 0L;

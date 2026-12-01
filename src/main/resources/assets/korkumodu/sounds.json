@@ -3,5 +3,6 @@
   "drone": { "sounds": [ "korkumodu:drone" ] },
   "heartbeat": { "sounds": [ "korkumodu:heartbeat" ] },
   "slam": { "sounds": [ "korkumodu:slam" ] },
-  "chime": { "sounds": [ "korkumodu:chime" ] }
+  "chime": { "sounds": [ "korkumodu:chime" ] },
+  "kirkayak_tik": { "sounds": [ "korkumodu:kirkayak_tik" ] }
 }
