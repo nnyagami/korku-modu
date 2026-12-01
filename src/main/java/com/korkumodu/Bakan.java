@@ -42,8 +42,9 @@ public class Bakan extends Zombie {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level.isClientSide) {
-            Player p = this.level.getNearestPlayer(this, 24.0);
+        Level dunya = this.getCommandSenderWorld();
+        if (!dunya.isClientSide) {
+            Player p = dunya.getNearestPlayer(this, 24.0);
             if (p != null) {
                 this.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
             }
