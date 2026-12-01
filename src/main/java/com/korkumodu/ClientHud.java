@@ -83,7 +83,6 @@ public final class ClientHud {
             int tx = x + BAR_W * t / 100;
             g.fill(tx, y, tx + 1, y + 4, 0xAA000000);
         }
-        g.drawString(mc.font, "KORKU " + Math.round(k) + "%", x, h - 25, 0xCCCCCC, true);
     }
 
     private static int gerilimRengi(float k) {
@@ -102,8 +101,6 @@ public final class ClientHud {
             boolean bulundu = (mask & (1 << i)) != 0;
             g.fill(nx, y, nx + NOKTA_W, y + 6, bulundu ? 0xFFB8903A : 0x66000000);
         }
-        int bulunan = Integer.bitCount(mask);
-        g.drawString(mc.font, "KAYIT " + bulunan + "/" + Notlar.TOPLAM, x, y + 10, 0xCCCCCC, true);
     }
 
     /** Elde haç varsa sağ altta ikonu (dayanıklılık çubuğu dahil) gösterir. */
@@ -130,6 +127,5 @@ public final class ClientHud {
         int y = h - 46;
         g.fill(x - 4, y - 4, x + 20, y + 20, 0x88000000);
         g.renderItem(hac, x, y);
-        g.drawString(mc.font, "HAÇ", x - 4, y - 14, 0xCCCCCC, true);
     }
 }

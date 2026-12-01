@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## Sohbet ve hikâye güncellemesi (1.3.0)
+- **flawer:** Bütün uyarılar sohbetten gelir (`<flawer> ...`) ve Tab listesinde "flawer" görünür.
+  Metin havuzu 100'den fazla cümle; tekrar etmeden sırayla seçilir.
+- **Ragebait sohbeti:** "ağlaa", "sonn", "dogukann" gibi kısa, alaycı satırlar. Oyuncu yazınca bazen "banamı diyorsun?" cevabı.
+- **Jumpscare öncesi uyarı:** Jumpscare'den ~1.5 saniye önce "ARKANDAYIM ARKDANDAYIM ARKANDAYIM".
+- **Final:** Altı kayıt bulununca gece gelen flawer yenilebilir. Yenince hikâye biter.
+- **HUD:** Yazı etiketleri (KORKU %, KAYIT, HAÇ) kaldırıldı; yalnız çubuklar ve ikonlar kaldı.
+
 ## 1.3.0
 - **Fısıldayan:** Karanlıkta sana süzülen yeni bir gece yaratığı. Işıkta (meşale, fener) geri çekilir,
   2 bloktan yakına gelirse saldırır. 2 dakika sonra kaybolur.

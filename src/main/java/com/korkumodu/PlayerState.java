@@ -41,4 +41,18 @@ final class PlayerState {
 
     /** Korku değerini istemciye ne sıklıkla göndereceğimizin sayacı. */
     int senkron = 0;
+
+    /** Fısıldayan'ın son saldırı zamanı (sonraki saldırı için bekleme). */
+    long fisSaldiri = 0L;
+
+    /** Gecikmeli jumpscare: "ARKANDAYIM" satırından sonra, belirtilen tick'te ve turda gösterilir (0 = yok). */
+    long bekleyenJumpscare = 0L;
+    int bekleyenJumpscareTur = 0;
+
+    /** Zamanlanmış sohbet satırı (ör. oyuncu yazınca gelen cevap). Null değilse planliZaman'da yazılır. */
+    String planliMetin = null;
+    long planliZaman = 0L;
+
+    /** Son sohbet cevabının zamanı (sıklık sınırı için). */
+    long sohbetCevapZaman = 0L;
 }

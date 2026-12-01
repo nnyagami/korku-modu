@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
+import net.minecraftforge.event.ServerChatEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -47,6 +49,17 @@ public class KorkuModu {
 
         // Yaklaşan adımlar her tick ilerler
         Olaylar.siraIsle(p, level, st);
+
+        // Gecikmeli jumpscare ("ARKANDAYIM" satırından sonra) ve planlı sohbet satırları
+        long zt = level.getGameTime();
+        if (st.bekleyenJumpscare > 0 && zt >= st.bekleyenJumpscare) {
+            st.bekleyenJumpscare = 0L;
+            Net.jumpscare(p, st.bekleyenJumpscareTur);
+        }
+        if (st.planliMetin != null && zt >= st.planliZaman) {
+            Flawer.konus(p, st.planliMetin);
+            st.planliMetin = null;
+        }
 
         if (p.tickCount % 5 != 0) return;
 
@@ -112,11 +125,30 @@ public class KorkuModu {
         }
     }
 
-    /** Girişte kayıt ilerlemesini istemciye gönder (HUD ve kayıt ekranı için). */
+    /** Girişte kayıt ilerlemesini istemciye gönder ve flawer'ı Tab listesine ekle. */
     @SubscribeEvent
     public void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Net.notDurumu(p, Notlar.bulunan(p));
+        Flawer.sekmeyeEkle(p);
+    }
+
+    /** Oyuncu yazınca flawer bazen cevap verir. */
+    @SubscribeEvent
+    public void onChat(ServerChatEvent e) {
+        ServerPlayer p = e.getPlayer();
+        PlayerState st = durumlar.get(p.getUUID());
+        if (st == null) return;
+        Flawer.sohbetCevabi(p, st, p.serverLevel().getGameTime());
+    }
+
+    /** Final flawer'ı oyuncu öldürürse hikâye biter. */
+    @SubscribeEvent
+    public void onOlum(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof Fisildayan f)) return;
+        if (!f.getPersistentData().getBoolean(FisildayanYonetici.FINAL_ETIKET)) return;
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p)) return;
+        Flawer.yendi(p, durumlar.get(p.getUUID()));
     }
 
     @SubscribeEvent

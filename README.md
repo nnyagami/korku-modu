@@ -31,7 +31,7 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
   baktığında donar. Uzun süre bakılırsa kaybolur; çok yaklaşırsa jumpscare yapar.
 - **Ortam sesleri:** Her oyuncunun kendi konumuna göre arkadan veya yandan gelir (sadece o duyar).
 - **Çok oyunculu uyumlu:** Korku durumu, gözetleyici ve jumpscare zamanlaması her oyuncu için ayrıdır.
-- **Kişisel şakalar (isteğe bağlı):** İsme özel mesajlar, sahte Herobrine ve sahte "ayrıldı"
+- **Kişisel şakalar (isteğe bağlı):** flawer adlı sahte oyuncunun sohbet mesajları, isme özel şakalar ve sahte "ayrıldı"
   mesajı. Çok nadir.
 
 ## Ayarlar
@@ -42,7 +42,7 @@ ile zirveye çıkar, ardından kısa bir rahatlama gelir ve gerilim yeniden baş
 |---|---|---|
 | `genel.hedefIsim` | `Doğukan` | Kişisel şakalarda kullanılan isim |
 | `genel.yogunluk` | `1.0` | Genel olay yoğunluğu (0.25–3.0) |
-| `genel.kisiselSakalar` | `true` | İsme özel mesajlar, sahte Herobrine |
+| `genel.kisiselSakalar` | `true` | Hedefin adıyla flawer mesajları, sahte "ayrıldı" |
 | `jumpscare.sans` | `0.003` | Geceleri her kontrolde jumpscare ihtimali (eşik aşılınca) |
 | `jumpscare.beklemeDakika` | `10` | İki jumpscare arası minimum bekleme |
 | `jumpscare.minKorku` | `50` | Jumpscare için gereken minimum korku (0–100) |

@@ -35,7 +35,7 @@ public final class Config {
                 .defineInRange("zorluk", 2, 1, 3);
         YOGUNLUK = b.comment("Genel olay yoğunluğu çarpanı (0.25 - 3.0). Zorlukla birlikte çalışır.")
                 .defineInRange("yogunluk", 1.0, 0.25, 3.0);
-        KISISEL_SAKALAR = b.comment("İsme özel mesajlar, sahte Herobrine ve sahte 'ayrıldı' mesajı.")
+        KISISEL_SAKALAR = b.comment("Kişisel sohbet: hedefin adıyla yazan flawer, sahte 'ayrıldı' mesajı ve isim şakaları.")
                 .define("kisiselSakalar", true);
         b.pop();
 
@@ -61,7 +61,7 @@ public final class Config {
                 .define("korkuHud", true);
         SIS = b.comment("Korku yükseldikçe sis (görüş mesafesi kısalması)? (sadece istemci)")
                 .define("sis", true);
-        KIRKAYAK = b.comment("Gizli kırkayak (karanlık mağaralarda sessizce yaklaşır, zarar vermez) açık mı?")
+        KIRKAYAK = b.comment("Gizli kırkayak (karanlık mağaralarda sessizce yaklaşır ve saldırır) açık mı?")
                 .define("kirkayak", true);
         KIRKAYAK_HASAR = b.comment("Kırkayağın oyuncuya tek vuruşta verdiği hasar (2 = 1 kalp). Haç varsa engellenir.")
                 .defineInRange("kirkayakHasar", 4.0, 0.0, 20.0);

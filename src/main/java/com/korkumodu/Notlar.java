@@ -31,12 +31,12 @@ final class Notlar {
         {
             "— Kayıt 1 —",
             "Kapının önünde yine ayak sesleri vardı. Dışarı baktım, kimse yoktu.",
-            "Ama çimler ezilmişti. Sanki biri tam penceremin altında durmuş, beklemişti."
+            "Ama çimler ezilmişti. Sanki biri tam penceremin altında durup beklemişti."
         },
         {
             "— Kayıt 2 —",
             "Karşı evdeki ışıklar gece on ikiden sonra yanmaya başladı.",
-            "Komşu üç gündür ortada yok. Evin içinden fısıltıya benzer bir ses geliyor."
+            "Komşum üç gündür ortada yok. Evin içinden bir fısıltı geliyor."
         },
         {
             "— Kayıt 3 —",
@@ -46,17 +46,17 @@ final class Notlar {
         {
             "— Kayıt 4 —",
             "Ona bakmamam gerektiğini biliyorum. Ama bakmadığımda yaklaşıyor.",
-            "Baktığımda donuyor. Sanki bunu öğrendi ve artık sabırlı."
+            "Baktığımda donuyor. Bunu öğrendi ve artık sabırlı."
         },
         {
             "— Kayıt 5 —",
             "Bu gece meşaleler kendiliğinden söndü. Karanlıkta bir şey fısıldıyordu.",
-            "Benim adımı değil. Senin adını söylüyordu."
+            "Benim adımı değil. Bir başkasının adını söylüyordu: flawer."
         },
         {
             "— Kayıt 6 —",
-            "Bunu okuyorsan fark edilmişsin demektir. Sakin ol.",
-            "Gece bitmek üzere... Ya da değil. Kapıyı kapatma. Arkana bakma."
+            "Bunu okuyorsan fark edilmişsin demektir. Adı flawer. Yenilebilir mi, bilmiyorum.",
+            "Tüm kayıtları bulduğunda gelecek. Kapıyı kapatma. Arkana bakma."
         }
     };
 
@@ -115,9 +115,6 @@ final class Notlar {
         Net.ses(p, ModRegistry.ZIL.get(), 0f, 1.5f, 1.0f, 1.0f);
         p.sendSystemMessage(Component.literal("Kayıt bulundu (" + Integer.bitCount(mask) + "/" + TOPLAM + ")")
                 .withStyle(ChatFormatting.GRAY));
-        if (mask == HEPSI) {
-            p.sendSystemMessage(Component.literal("Tüm kayıtlar bulundu. Bir şey artık seni fark etti.")
-                    .withStyle(ChatFormatting.DARK_RED));
-        }
+        Flawer.kayitBulundu(p, mask);
     }
 }

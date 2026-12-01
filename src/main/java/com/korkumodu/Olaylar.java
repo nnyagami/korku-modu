@@ -36,21 +36,6 @@ final class Olaylar {
         SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP, SoundEvents.ZOMBIE_STEP
     };
 
-    private static final String[] GENEL = {
-        "Arkanda biri var...",
-        "Seni izliyorum.",
-        "Yalnız değilsin.",
-        "Kaçamazsın.",
-        "Işıkları söndürme..."
-    };
-
-    private static final String[] ISIMLI = {
-        "%s... seni görüyorum.",
-        "%s, arkana bakma.",
-        "Neden hâlâ buradasın, %s?",
-        "%s, yalnız değilsin."
-    };
-
     private Olaylar() {}
 
     /** Ortam sesleri (özel uğultu dahil). Kayıt sesleri tanımlandıktan sonra çağrılmalı. */
@@ -108,18 +93,14 @@ final class Olaylar {
             isikSondur(p, level, r);
         }
 
-        // 7) Mesajlar (kişisel olanlar nadir)
-        if (r.nextFloat() < sans(0.05f, carpan)) {
-            if (kisisel && r.nextFloat() < 0.35f) {
-                mesajGonder(p, String.format(ISIMLI[r.nextInt(ISIMLI.length)], isim), r);
-            } else {
-                mesajGonder(p, GENEL[r.nextInt(GENEL.length)], r);
-            }
+        // 7) flawer sohbeti: her şey sohbet satırı olarak gelir
+        if (r.nextFloat() < sans(0.06f, carpan)) {
+            Flawer.mesaj(p, r);
         }
 
         // 8) Çok nadir kişisel şakalar
         if (kisisel && gece && r.nextFloat() < sans(0.012f, carpan)) {
-            p.sendSystemMessage(Component.literal("<Herobrine> " + isim + ", arkana bak."));
+            Flawer.konus(p, isim + ", arkana bak.");
         }
         if (kisisel && gece && r.nextFloat() < sans(0.006f, carpan)) {
             p.sendSystemMessage(Component.translatable("multiplayer.player.left", p.getDisplayName())
@@ -138,11 +119,19 @@ final class Olaylar {
             Gozetleyici.dogur(p, level, r, st);
         }
 
-        // 11) Fısıldayan: karanlıkta kovalar, ışıkta geri çekilir
+        // 11) Fısıldayan: karanlıkta kovalar, ışıkta geri çekilir (final flawer yoksa)
+        boolean finalUygun = Notlar.hepsiBulundu(p) && !Flawer.yenildi(p);
         if (gece && Config.FISILDAYAN.get() && st.fisId == null && zaman >= st.fisBekleme
+                && !finalUygun
                 && level.getMaxLocalRawBrightness(p.blockPosition()) < 6
                 && r.nextFloat() < sans(0.05f, carpan)) {
             FisildayanYonetici.dogur(p, level, r, st);
+        }
+
+        // 11b) Final: tüm kayıtlar bulununca gece gelen flawer (yenilebilir)
+        if (gece && Config.FISILDAYAN.get() && st.fisId == null && zaman >= st.fisBekleme
+                && finalUygun && r.nextFloat() < sans(0.04f, carpan)) {
+            FisildayanYonetici.dogurFinal(p, level, r, st);
         }
 
         // 12) Kayıt notu: gece yere düşer, oyuncu hepsini bulana kadar
@@ -192,10 +181,13 @@ final class Olaylar {
         ItemStack hac = HacItem.bul(p);
         if (hac != null) {
             HacItem.kullan(p, hac);
-            p.sendSystemMessage(Component.literal("Haç seni korudu. Bu sefer.").withStyle(ChatFormatting.GOLD));
+            Flawer.tepki(p, p.getRandom(), Flawer.HAC);
             return;
         }
-        Net.jumpscare(p, p.getRandom().nextInt(ClientJumpscare.TUR_SAYISI));
+        // Önce "ARKANDAYIM" satırı, ~1.5 saniye sonra jumpscare (KorkuModu tick'inde gösterilir)
+        Flawer.jumpscareOncesi(p);
+        st.bekleyenJumpscareTur = p.getRandom().nextInt(ClientJumpscare.TUR_SAYISI);
+        st.bekleyenJumpscare = zaman + 30L;
     }
 
     private static void isikSondur(ServerPlayer p, ServerLevel level, RandomSource r) {
@@ -209,15 +201,6 @@ final class Olaylar {
                         SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.0f, 1.0f);
                 return;
             }
-        }
-    }
-
-    private static void mesajGonder(ServerPlayer p, String m, RandomSource r) {
-        Component c = Component.literal(m).withStyle(ChatFormatting.DARK_RED);
-        if (r.nextBoolean()) {
-            p.displayClientMessage(c, true);
-        } else {
-            p.sendSystemMessage(c);
         }
     }
 
