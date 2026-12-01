@@ -64,4 +64,8 @@ final class PlayerState {
 
     /** Final flawer'ın yüzleşme beklemesinin bitiş zamanı (tick). */
     long fisDurmaBitis = 0L;
+
+    /** Bekleyen mekan ziyareti: oda kodu (-1 yok) ve başlama zamanı. */
+    int bekleyenOda = -1;
+    long bekleyenZaman = 0L;
 }

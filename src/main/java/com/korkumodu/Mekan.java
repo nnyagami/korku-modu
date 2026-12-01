@@ -1,7 +1,12 @@
 package com.korkumodu;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.core.BlockPos;
@@ -10,9 +15,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -21,12 +28,14 @@ import net.minecraft.world.phys.AABB;
 
 /**
  * Mekanlar: oyuncu rastgele anlarda (uyanınca, mağarada, gezerken, jumpscare'den sonra)
- * dünyanın dışındaki tamamen kapalı bir odaya ışınlanır. Kapı yoktur; her odada bir kayıt
- * notu bulunur. Notu alınca oyuncu uyanır ve eve döner. Altı kayıt bulununca son oda açılır:
- * flawer ile gerilimli yüzleşme.
+ * Nether'daki devasa, kapalı bir odaya ışınlanır. Odalar Nether'de dikey olarak üst üste
+ * dizilidir. Her odanın kenarları döngüseldir: duvara yaklaşınca karşı tarafa çıkarsın, bu
+ * yüzden oda sonsuz gibi hissedilir. Her odada bir kayıt notu vardır; notu alınca oyuncu
+ * uyanır ve eve (Overworld) döner. Altı kayıt bulununca son oda açılır: flawer ile yüzleşme.
  *
- * Her oyuncunun kendi bölgesi vardır (UUID'den seçilen bir dilim); odalar ilk ziyarette
- * inşa edilir ve kalıcı verilerde işaretlenir.
+ * Dünya ışınlanması Nether'e geçiş olarak yapılır, bu yüzden istemci vanilla yükleme
+ * ekranını gösterir. Odalar oyuncunun ilk ziyaretinde tick başına sınırlı blokla kademeli inşa
+ * edilir; oyuncu hazır olana kadar Overworld'de kör edici bir bekleme yaşar.
  */
 final class Mekan {
 
@@ -35,18 +44,22 @@ final class Mekan {
     /** Son oda kodu (odalardan sonra gelir). */
     static final int FINAL = 6;
 
-    static final int ODA_BOY = 17;
-    static final int ODA_YUKSEK = 7;
-    static final int FINAL_BOY = 25;
-    static final int FINAL_YUKSEK = 9;
-    /** Odalar arası mesafe (blok, x ekseninde). */
-    static final int ODA_ARA = 40;
+    /** Normal odaların boyutu (yatay, kare) ve yüksekliği. Devasa. */
+    static final int ODA_BOY = 49;
+    static final int ODA_YUKSEK = 12;
+    /** Son odanın boyutu ve yüksekliği. */
+    static final int FINAL_BOY = 65;
+    static final int FINAL_YUKSEK = 14;
 
-    static final int ZEMIN_Y = 100;
+    /** Odaların dikey aralığı ve ilk odanın zemin yüksekliği (Nether 0-127). */
+    static final int KAT_ARA = 16;
+    static final int KAT_TABAN = 4;
+
+    /** Oyuncular arası yatay bölge aralığı ve konum. Her oyuncunun kendi bölgesi vardır. */
+    static final int BOLGE_ARA = 100;
+    static final int BOLGE_SAYISI = 100;
     static final int X_BASLA = -20000;
     static final int Z_BASLA = 20000;
-    static final int BOLGE_ARA = 300;
-    static final int BOLGE_SAYISI = 100;
 
     /** İki ziyaret arasında minimum bekleme (tick): 4 dakika. */
     static final long BEKLEME_TICK = 4L * 60L * 20L;
@@ -54,11 +67,21 @@ final class Mekan {
     static final long DURMA_TICK = 10L * 20L;
     /** Her kontrolde (5 saniye) son odaya çağrılma ihtimali. */
     static final float FINAL_OLASILIK = 0.08f;
+    /** Odalar hazır olmazsa bekleme bu süreden sonra iptal edilir (tick): 2 dakika. */
+    static final long HAZIRLIK_ASIM = 120L * 20L;
+    /** Tick başına en fazla inşa edilen blok sayısı. */
+    static final int INSA_BUTCESI = 3000;
 
     private static final String ODA = "korkumodu_mekan";
-    private static final String INSA = "korkumodu_mekan_insa";
     private static final String EV = "korkumodu_ev";
     private static final String CIKIS = "korkumodu_mekan_cikis";
+
+    /** Hazır bölgeler (oyuncu UUID'leri). Bellekte tutulur; yeniden girişte yeniden kurulur. */
+    private static final Set<UUID> HAZIR = new HashSet<>();
+    /** Kuyruktaki işler: bu oyuncunun kaç odası kaldı. */
+    private static final Map<UUID, Integer> BEKLEYEN = new HashMap<>();
+    /** Sıradaki inşa işleri (tick başına bütçeyle). */
+    private static final ArrayDeque<Insa> KUYRUK = new ArrayDeque<>();
 
     private Mekan() {}
 
@@ -97,13 +120,9 @@ final class Mekan {
 
     // ---------------------------------------------------------------- konum
 
-    private static BlockPos bolge(ServerPlayer p) {
-        int dilim = (int) Math.floorMod(p.getUUID().getLeastSignificantBits(), (long) BOLGE_SAYISI);
-        return new BlockPos(X_BASLA + dilim * BOLGE_ARA, ZEMIN_Y, Z_BASLA);
-    }
-
     private static BlockPos odaKoku(ServerPlayer p, int oda) {
-        return bolge(p).offset(oda * ODA_ARA, 0, 0);
+        int dilim = (int) Math.floorMod(p.getUUID().getLeastSignificantBits(), (long) BOLGE_SAYISI);
+        return new BlockPos(X_BASLA + dilim * BOLGE_ARA, KAT_TABAN + oda * KAT_ARA, Z_BASLA);
     }
 
     private static int boyut(int oda) {
@@ -125,57 +144,117 @@ final class Mekan {
         return p.getPersistentData().getInt(ODA) != -1;
     }
 
-    /** Bakış yönü (yaw) hesabı: (px,pz) noktasından (hx,hz) noktasına bakan oyuncu. */
+    /** (px,pz) noktasından (hx,hz) noktasına bakan yönün yaw açısı (derece). */
     static float yon(double px, double pz, double hx, double hz) {
         return (float) Math.toDegrees(Math.atan2(-(hx - px), hz - pz));
     }
 
-    // ---------------------------------------------------------------- inşa
+    // ---------------------------------------------------------------- inşa (kademeli)
 
-    /** Bir odayı kapalı bir kutu olarak kurar: zemin, tavan, duvarlar; içi hava. */
-    private static void insa(ServerLevel level, BlockPos o, int oda) {
-        boolean fin = oda == FINAL;
-        int s = boyut(oda);
-        int yk = yukseklik(oda);
-        Palet pal = fin ? FINAL_PALET : PALETLER[oda];
-        RandomSource r = RandomSource.create(o.asLong());
+    /** Bir odanın kademeli inşası: her tick sınırlı sayıda blok yerleştirir. */
+    private static final class Insa {
+        final ServerLevel level;
+        final BlockPos o;
+        final int oda;
+        final UUID sahip;
+        final int s;
+        final int yk;
+        final int toplam;
+        final Palet pal;
+        final RandomSource r;
+        int i = 0;
 
-        for (int x = 0; x < s; x++) {
-            for (int y = 0; y < yk; y++) {
-                for (int z = 0; z < s; z++) {
-                    boolean kenar = x == 0 || x == s - 1 || z == 0 || z == s - 1;
-                    BlockState durum;
-                    if (y == 0) {
-                        durum = pal.zemin.defaultBlockState();
-                    } else if (y == yk - 1) {
-                        durum = pal.tavan.defaultBlockState();
-                    } else if (kenar) {
-                        durum = pick(r, pal.duvar).defaultBlockState();
-                    } else {
-                        durum = Blocks.AIR.defaultBlockState();
-                    }
-                    level.setBlock(o.offset(x, y, z), durum, 2);
-                }
-            }
+        Insa(ServerLevel level, BlockPos o, int oda, UUID sahip) {
+            this.level = level;
+            this.o = o;
+            this.oda = oda;
+            this.sahip = sahip;
+            this.s = boyut(oda);
+            this.yk = yukseklik(oda);
+            this.toplam = s * s * yk;
+            this.pal = oda == FINAL ? FINAL_PALET : PALETLER[oda];
+            this.r = RandomSource.create(o.asLong());
         }
-        dekor(level, o, oda);
+
+        /** En fazla {@code limit} blok yerleştirir. Bitince true döner ve dekoru koyar. */
+        boolean ilerle(int limit) {
+            int katman = s * s;
+            int n = 0;
+            while (i < toplam && n < limit) {
+                int y = i / katman;
+                int rem = i % katman;
+                int x = rem / s;
+                int z = rem % s;
+                i++;
+                n++;
+                boolean kenar = x == 0 || x == s - 1 || z == 0 || z == s - 1;
+                BlockState durum;
+                if (y == 0) {
+                    durum = pal.zemin.defaultBlockState();
+                } else if (y == yk - 1) {
+                    durum = pal.tavan.defaultBlockState();
+                } else if (kenar) {
+                    durum = pick(r, pal.duvar).defaultBlockState();
+                } else {
+                    durum = Blocks.AIR.defaultBlockState();
+                }
+                level.setBlock(o.offset(x, y, z), durum, 2);
+            }
+            if (i >= toplam) {
+                dekor(level, o, oda);
+                return true;
+            }
+            return false;
+        }
     }
 
     private static void dekor(ServerLevel level, BlockPos o, int oda) {
-        int s = boyut(oda);
-        int c = s / 2;
+        int c = boyut(oda) / 2;
         if (oda == 0) {
-            doldur(level, o.offset(c - 1, 1, c - 1), o.offset(c + 1, 1, c + 1), Blocks.RED_CARPET.defaultBlockState());
+            doldur(level, o.offset(c - 2, 1, c - 2), o.offset(c + 2, 1, c + 2), Blocks.RED_CARPET.defaultBlockState());
         } else if (oda == 4) {
-            doldur(level, o.offset(c - 2, 1, c - 2), o.offset(c + 2, 1, c + 2), Blocks.WATER.defaultBlockState());
+            doldur(level, o.offset(c - 4, 1, c - 4), o.offset(c + 4, 1, c + 4), Blocks.WATER.defaultBlockState());
         } else if (oda == FINAL) {
-            doldur(level, o.offset(c - 1, 1, c - 1), o.offset(c + 1, 1, c + 1), Blocks.CRYING_OBSIDIAN.defaultBlockState());
+            doldur(level, o.offset(c - 2, 1, c - 2), o.offset(c + 2, 1, c + 2), Blocks.CRYING_OBSIDIAN.defaultBlockState());
         }
     }
 
     private static void doldur(ServerLevel level, BlockPos a, BlockPos b, BlockState durum) {
         for (BlockPos bp : BlockPos.betweenClosed(a, b)) {
             level.setBlock(bp, durum, 2);
+        }
+    }
+
+    /** Oyuncunun bölgesi için tüm odaları kuyruğa koyar. */
+    private static void kuyrugaAl(ServerPlayer p) {
+        ServerLevel nether = p.getServer().getLevel(Level.NETHER);
+        if (nether == null) return;
+        UUID id = p.getUUID();
+        for (int i = 0; i < ODA_SAYISI; i++) {
+            KUYRUK.add(new Insa(nether, odaKoku(p, i), i, id));
+        }
+        KUYRUK.add(new Insa(nether, odaKoku(p, FINAL), FINAL, id));
+        BEKLEYEN.put(id, ODA_SAYISI + 1);
+    }
+
+    /** Sunucu tick'inde: kuyruktaki inşa işlerini bütçe kadar ilerletir. */
+    static void kuyrukIsle() {
+        int butce = INSA_BUTCESI;
+        while (butce > 0 && !KUYRUK.isEmpty()) {
+            Insa j = KUYRUK.peek();
+            int once = j.i;
+            boolean bitti = j.ilerle(butce);
+            butce -= Math.max(1, j.i - once);
+            if (bitti) {
+                KUYRUK.poll();
+                int kalan = BEKLEYEN.getOrDefault(j.sahip, 1) - 1;
+                if (kalan <= 0) {
+                    BEKLEYEN.remove(j.sahip);
+                    HAZIR.add(j.sahip);
+                } else {
+                    BEKLEYEN.put(j.sahip, kalan);
+                }
+            }
         }
     }
 
@@ -205,46 +284,42 @@ final class Mekan {
         }
     }
 
-    // ---------------------------------------------------------------- giriş ve çıkış
+    // ---------------------------------------------------------------- giriş, döngü, çıkış
 
-    /** Oyuncuyu bir odaya ışınlar. Son oda ise flawer yüzleşmesini başlatır. */
-    private static void isinla(ServerPlayer p, ServerLevel level, PlayerState st, int oda) {
+    /** Oyuncuyu Nether'deki odaya ışınlar (istemci yükleme ekranı gösterir). */
+    private static void isinla(ServerPlayer p, PlayerState st, int oda) {
+        ServerLevel nether = p.getServer().getLevel(Level.NETHER);
+        if (nether == null) return;
         CompoundTag e = p.getPersistentData();
-        if (!e.getBoolean(INSA)) {
-            for (int i = 0; i < ODA_SAYISI; i++) {
-                insa(level, odaKoku(p, i), i);
-            }
-            insa(level, odaKoku(p, FINAL), FINAL);
-            e.putBoolean(INSA, true);
-        }
         if (e.getInt(ODA) == -1) {
             evKaydet(p);
         }
         e.putInt(ODA, oda);
 
         BlockPos o = odaKoku(p, oda);
-        odaBosalt(level, o, oda);
+        odaBosalt(nether, o, oda);
         RandomSource r = p.getRandom();
-        int c = boyut(oda) / 2;
+        int s = boyut(oda);
+        int c = s / 2;
 
         if (oda == FINAL) {
             double px = o.getX() + c + 0.5;
-            double pz = o.getZ() + 20.5;
+            double pz = o.getZ() + s - 10.5;
             double fx = o.getX() + c + 0.5;
             double fz = o.getZ() + 4.5;
-            bakanlar(level, o, oda, r);
-            p.teleportTo(level, px, o.getY() + 1, pz, yon(px, pz, fx, fz), 0f);
-            FisildayanYonetici.dogurFinalAt(p, level, fx, o.getY() + 1, fz, st);
+            bakanlar(nether, o, oda, r);
+            p.teleportTo(nether, px, o.getY() + 1, pz, yon(px, pz, fx, fz), 0f);
+            FisildayanYonetici.dogurFinalAt(p, nether, fx, o.getY() + 1, fz, st);
             return;
         }
 
         double nx = o.getX() + c + 0.5;
         double nz = o.getZ() + c + 0.5;
-        Notlar.yerlestir(level, nx, o.getY() + 2.0, nz, oda);
-        bakanlar(level, o, oda, r);
+        Notlar.yerlestir(nether, nx, o.getY() + 2.0, nz, oda);
+        bakanlar(nether, o, oda, r);
         double px = o.getX() + 4.5;
         double pz = o.getZ() + 4.5;
-        p.teleportTo(level, px, o.getY() + 1, pz, yon(px, pz, nx, nz), 0f);
+        p.teleportTo(nether, px, o.getY() + 1, pz, yon(px, pz, nx, nz), 0f);
     }
 
     /** Eski Bakan'ları ve eşyaları temizler (oda her girişte taze hazırlanır). */
@@ -258,9 +333,9 @@ final class Mekan {
         }
     }
 
-    /** Odadaki düşman yaratıkları siler: oda kapalı ve güvenli kalsın. */
+    /** Odadaki yaratıkları siler: oda kapalı ve güvenli kalsın (Fısıldayan, kırkayak, Bakan hariç). */
     private static void temizle(ServerLevel level, BlockPos o, int oda) {
-        for (Monster m : level.getEntitiesOfClass(Monster.class, kutu(o, oda))) {
+        for (Mob m : level.getEntitiesOfClass(Mob.class, kutu(o, oda))) {
             if (m instanceof Fisildayan || m instanceof Kirkayak || m instanceof Bakan) continue;
             m.discard();
         }
@@ -273,6 +348,32 @@ final class Mekan {
         e.putDouble(EV + "_z", p.getZ());
         e.putFloat(EV + "_yaw", p.getYRot());
         e.putFloat(EV + "_pitch", p.getXRot());
+    }
+
+    /**
+     * Döngüsel kenarlar: oda içinde duvara yaklaşan oyuncu karşı tarafa çıkar.
+     * Her tick çağrılır; yalnızca normal odalarda (son oda hariç) çalışır.
+     */
+    static void dongu(ServerPlayer p) {
+        CompoundTag e = p.getPersistentData();
+        int oda = e.getInt(ODA);
+        if (oda == -1 || oda == FINAL) return;
+        BlockPos o = odaKoku(p, oda);
+        int s = boyut(oda);
+        int span = s - 4;
+        double minK = o.getX() + 1.5;
+        double maxK = o.getX() + s - 1.5;
+        double minZ = o.getZ() + 1.5;
+        double maxZ = o.getZ() + s - 1.5;
+        double x = p.getX();
+        double z = p.getZ();
+        double nx = x;
+        double nz = z;
+        if (x < minK) nx = x + span; else if (x > maxK) nx = x - span;
+        if (z < minZ) nz = z + span; else if (z > maxZ) nz = z - span;
+        if (nx != x || nz != z) {
+            p.teleportTo(p.serverLevel(), nx, p.getY(), nz, p.getYRot(), p.getXRot());
+        }
     }
 
     /** Oyuncuyu odadan çıkarıp eve (ziyaret öncesi konuma) döndürür. */
@@ -322,7 +423,7 @@ final class Mekan {
     static void dene(ServerPlayer p, ServerLevel level, PlayerState st, boolean gece) {
         if (!Config.MEKANLAR.get() || !Config.KAYIT_NOTLARI.get()) return;
         if (level.dimension() != Level.OVERWORLD || p.isCreative() || p.isSpectator()) return;
-        if (icinde(p)) return;
+        if (icinde(p) || st.bekleyenOda != -1) return;
 
         RandomSource r = p.getRandom();
         long zaman = level.getGameTime();
@@ -334,7 +435,7 @@ final class Mekan {
 
         if (Notlar.hepsiBulundu(p)) {
             if (!Flawer.yenildi(p) && r.nextFloat() < FINAL_OLASILIK) {
-                baslat(p, level, st, FINAL, zaman);
+                baslat(p, st, FINAL, zaman);
             }
             return;
         }
@@ -361,13 +462,37 @@ final class Mekan {
             if ((Notlar.bulunan(p) & (1 << i)) == 0) bos.add(i);
         }
         if (bos.isEmpty()) return;
-        baslat(p, level, st, bos.get(r.nextInt(bos.size())), zaman);
+        baslat(p, st, bos.get(r.nextInt(bos.size())), zaman);
     }
 
-    private static void baslat(ServerPlayer p, ServerLevel level, PlayerState st, int oda, long zaman) {
+    /** Ziyareti başlatır. Bölge hazır değilse önce inşa kuyruğa girer; oyuncu kör edici bekleme yaşar. */
+    private static void baslat(ServerPlayer p, PlayerState st, int oda, long zaman) {
         st.mekanBekleme = zaman + BEKLEME_TICK;
-        tehditTemizle(level, st);
-        isinla(p, level, st, oda);
+        tehditTemizle(p.serverLevel(), st);
+        if (HAZIR.contains(p.getUUID())) {
+            isinla(p, st, oda);
+            return;
+        }
+        if (!BEKLEYEN.containsKey(p.getUUID())) {
+            kuyrugaAl(p);
+        }
+        st.bekleyenOda = oda;
+        st.bekleyenZaman = zaman;
+        p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 200, 0, false, false));
+    }
+
+    /** Bekleyen ziyaret: bölge hazır olunca oyuncuyu ışınlar. Çok uzun sürerse iptal eder. */
+    static void bekleyenKontrol(ServerPlayer p, PlayerState st) {
+        if (st.bekleyenOda == -1) return;
+        if (HAZIR.contains(p.getUUID())) {
+            int oda = st.bekleyenOda;
+            st.bekleyenOda = -1;
+            isinla(p, st, oda);
+            return;
+        }
+        if (p.serverLevel().getGameTime() - st.bekleyenZaman > HAZIRLIK_ASIM) {
+            st.bekleyenOda = -1;
+        }
     }
 
     /** Oyuncu odaya girerken açık tehditleri (gözetleyici, fısıldayan, kırkayak) kaldırır. */
@@ -386,7 +511,7 @@ final class Mekan {
         if (e != null) e.discard();
     }
 
-    /** Her 5 saniyede: mekanın içindeyse düşmanları temizler ve oda ambiyansını çalar. */
+    /** Her 5 saniyede: mekanın içindeyse yaratıkları temizler ve oda ambiyansını çalar. */
     static void tick(ServerPlayer p, ServerLevel level) {
         int oda = p.getPersistentData().getInt(ODA);
         if (oda == -1) return;

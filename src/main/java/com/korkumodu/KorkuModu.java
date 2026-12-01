@@ -52,6 +52,9 @@ public class KorkuModu {
 
         // Kayıt notu alındıysa oyuncu uyanır ve eve döner
         Mekan.cikisKontrol(p);
+        // Mekanda döngüsel kenarlar ve hazır olunca bekleyen ziyaret
+        Mekan.dongu(p);
+        Mekan.bekleyenKontrol(p, st);
 
         // Gecikmeli jumpscare ("ARKANDAYIM" satırından sonra) ve planlı sohbet satırları
         long zt = level.getGameTime();
@@ -112,6 +115,14 @@ public class KorkuModu {
         if (++st.senkron >= 20) { // yaklaşık 5 saniyede bir istemciye gönder
             st.senkron = 0;
             Net.korku(p, st.korku);
+        }
+    }
+
+    /** Sunucu tick'i: mekan odalarının kademeli inşasını ilerletir. */
+    @SubscribeEvent
+    public void onSunucuTick(TickEvent.ServerTickEvent e) {
+        if (e.phase == TickEvent.Phase.END) {
+            Mekan.kuyrukIsle();
         }
     }
 

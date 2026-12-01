@@ -5,6 +5,8 @@
 - **Ambiyans:** Her odanın kendi ses seti vardır (yatak odası, mağara, koridor, komşu evi, kuyu, ayna odası).
 - **Bakan:** Bembeyaz, sabit duran, zarar vermeyen varlıklar. Yüzleri oyuncuyu takip eder.
 - **Son oda:** Altı kayıt bulununca gelen flawer ile gerilimli yüzleşme. Yüzleşmeden önce 10 saniye kıpırdamadan bakar.
+- **Nether'da devasa odalar:** Odalar Nether'de dikey olarak üst üste dizilir (49×12×49, son oda 65×14×65). Kenarları döngüseldir: duvara yaklaşan oyuncu karşı tarafa çıkar.
+- **Yükleme ekranı:** Mekana giriş ve çıkış Nether/Overworld geçişi olduğu için vanilla yükleme ekranı çıkar. İlk ziyarette oda inşası bitene kadar oyuncu kör edici bir bekleme yaşar.
 - **Ayar:** `ozellikler.mekanlar` (varsayılan true).
 - Dünyaya düşen kayıt notları kaldırıldı; notlar yalnızca odalarda bulunur.
 

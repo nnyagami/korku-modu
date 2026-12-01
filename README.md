@@ -83,6 +83,6 @@ gradle build
 
 
 ## Mekanlar (hikâye)
-Oyuncu rastgele anlarda (uyanınca, mağarada, gezerken, jumpscare'den sonra) dünyanın dışındaki kapalı bir odaya ışınlanır.
+Oyuncu rastgele anlarda (uyanınca, mağarada, gezerken, jumpscare'den sonra) Nether'daki devasa, kapalı ve döngüsel bir odaya ışınlanır. Geçiş yükleme ekranı gösterir.
 Her odada bir kayıt notu vardır. Notu alınca oyuncu uyanır ve eve döner. Altı kayıt bulununca son odada flawer ile yüzleşme başlar.
 Odalarda bembeyaz, zarar vermeyen Bakan'lar bulunabilir. Ayar: `ozellikler.mekanlar`.
