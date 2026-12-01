@@ -55,6 +55,7 @@ final class FisildayanYonetici {
         st.fisId = f.getUUID();
         st.fisSure = level.getGameTime();
         st.fisSes = 0;
+        Net.ses(p, ModRegistry.STATIK_RADYO.get(), r.nextInt(41) - 20, 4, 1.2f, 0.8f);
         Flawer.tepki(p, r, Flawer.FINAL);
     }
 
@@ -150,6 +151,7 @@ final class FisildayanYonetici {
             Flawer.tepki(p, r, Flawer.SALDIRI);
             st.korku = Math.min(100f, st.korku + 15f);
             Net.ses(p, ModRegistry.FISILTI.get(), r.nextInt(41) - 20, 2, 1.8f, 0.5f);
+            Net.ses(p, ModRegistry.NEFES_YAKIN.get(), r.nextInt(41) - 20, 1, 1.4f, 0.9f);
         }
         f.discard();
         st.fisId = null;

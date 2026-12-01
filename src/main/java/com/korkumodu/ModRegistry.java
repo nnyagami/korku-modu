@@ -44,6 +44,20 @@ public final class ModRegistry {
     public static final RegistryObject<SoundEvent> JUMP_BAS_TIZ = sound("jumpscare_bas_tiz");
     public static final RegistryObject<SoundEvent> FIS_ADIM = sound("fisildayan_adim");
     public static final RegistryObject<SoundEvent> FISILDAYAN_CAGRI = sound("fisildayan_cagri");
+    public static final RegistryObject<SoundEvent> KAPI_VURUS = sound("kapi_vurus");
+    public static final RegistryObject<SoundEvent> KAPI_GICIRTI = sound("kapi_gicirti");
+    public static final RegistryObject<SoundEvent> KAPI_KILIT = sound("kapi_kilit");
+    public static final RegistryObject<SoundEvent> ZINCIR = sound("zincir_salinti");
+    public static final RegistryObject<SoundEvent> STATIK_RADYO = sound("statik_radyo");
+    public static final RegistryObject<SoundEvent> NEFES_YAKIN = sound("nefes_yakin");
+    public static final RegistryObject<SoundEvent> CAM_CATLAMA = sound("cam_catlama");
+    public static final RegistryObject<SoundEvent> TAS_DUSME = sound("tas_dusme");
+    public static final RegistryObject<SoundEvent> UZAK_KIKIRTI = sound("uzak_kikirti");
+    public static final RegistryObject<SoundEvent> PIYANO_UZAK = sound("piyano_uzak");
+    public static final RegistryObject<SoundEvent> RUZGAR = sound("ruzgar_ugultu");
+    public static final RegistryObject<SoundEvent> AYAK_MERDIVEN = sound("ayak_merdiven");
+    public static final RegistryObject<SoundEvent> KULAK_CINLAMASI = sound("kulak_cinlamasi");
+    public static final RegistryObject<SoundEvent> KEMIK_CITIRTI = sound("kemik_citirti");
 
     private ModRegistry() {}
 

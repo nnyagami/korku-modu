@@ -1,12 +1,122 @@
 {
-  "whisper": { "sounds": [ "korkumodu:whisper" ] },
-  "drone": { "sounds": [ "korkumodu:drone" ] },
-  "heartbeat": { "sounds": [ "korkumodu:heartbeat" ] },
-  "slam": { "sounds": [ "korkumodu:slam" ] },
-  "chime": { "sounds": [ "korkumodu:chime" ] },
-  "kirkayak_tik": { "sounds": [ "korkumodu:kirkayak_tik" ] },
-  "jumpscare_ulu": { "sounds": [ "korkumodu:jumpscare_ulu" ] },
-  "jumpscare_bas_tiz": { "sounds": [ "korkumodu:jumpscare_bas_tiz" ] },
-  "fisildayan_adim": { "sounds": [ "korkumodu:fisildayan_adim" ] },
-  "fisildayan_cagri": { "sounds": [ "korkumodu:fisildayan_cagri" ] }
+  "whisper": {
+    "sounds": [
+      "korkumodu:whisper"
+    ]
+  },
+  "drone": {
+    "sounds": [
+      "korkumodu:drone"
+    ]
+  },
+  "heartbeat": {
+    "sounds": [
+      "korkumodu:heartbeat"
+    ]
+  },
+  "slam": {
+    "sounds": [
+      "korkumodu:slam"
+    ]
+  },
+  "chime": {
+    "sounds": [
+      "korkumodu:chime"
+    ]
+  },
+  "kirkayak_tik": {
+    "sounds": [
+      "korkumodu:kirkayak_tik"
+    ]
+  },
+  "jumpscare_ulu": {
+    "sounds": [
+      "korkumodu:jumpscare_ulu"
+    ]
+  },
+  "jumpscare_bas_tiz": {
+    "sounds": [
+      "korkumodu:jumpscare_bas_tiz"
+    ]
+  },
+  "fisildayan_adim": {
+    "sounds": [
+      "korkumodu:fisildayan_adim"
+    ]
+  },
+  "fisildayan_cagri": {
+    "sounds": [
+      "korkumodu:fisildayan_cagri"
+    ]
+  },
+  "kapi_vurus": {
+    "sounds": [
+      "korkumodu:kapi_vurus"
+    ]
+  },
+  "kapi_gicirti": {
+    "sounds": [
+      "korkumodu:kapi_gicirti"
+    ]
+  },
+  "kapi_kilit": {
+    "sounds": [
+      "korkumodu:kapi_kilit"
+    ]
+  },
+  "zincir_salinti": {
+    "sounds": [
+      "korkumodu:zincir_salinti"
+    ]
+  },
+  "statik_radyo": {
+    "sounds": [
+      "korkumodu:statik_radyo"
+    ]
+  },
+  "nefes_yakin": {
+    "sounds": [
+      "korkumodu:nefes_yakin"
+    ]
+  },
+  "cam_catlama": {
+    "sounds": [
+      "korkumodu:cam_catlama"
+    ]
+  },
+  "tas_dusme": {
+    "sounds": [
+      "korkumodu:tas_dusme"
+    ]
+  },
+  "uzak_kikirti": {
+    "sounds": [
+      "korkumodu:uzak_kikirti"
+    ]
+  },
+  "piyano_uzak": {
+    "sounds": [
+      "korkumodu:piyano_uzak"
+    ]
+  },
+  "ruzgar_ugultu": {
+    "sounds": [
+      "korkumodu:ruzgar_ugultu"
+    ]
+  },
+  "ayak_merdiven": {
+    "sounds": [
+      "korkumodu:ayak_merdiven"
+    ]
+  },
+  "kulak_cinlamasi": {
+    "sounds": [
+      "korkumodu:kulak_cinlamasi"
+    ]
+  },
+  "kemik_citirti": {
+    "sounds": [
+      "korkumodu:kemik_citirti"
+    ]
+  }
 }

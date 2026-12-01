@@ -26,11 +26,17 @@ final class Olaylar {
     /** Jumpscare sonrası korku düşüşü. */
     static final float RAHATLAMA_DUSUS = 30f;
 
-    private static final SoundEvent[] SAHTE = {
-        SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP,
-        SoundEvents.WOODEN_DOOR_OPEN, SoundEvents.WOODEN_DOOR_CLOSE,
-        SoundEvents.CHEST_OPEN
-    };
+    /** Arkadan gelen sahte sesler (kapı, adım, düşen taş, kemik...). Kayıt sesleri hazır olduktan sonra çağrılır. */
+    private static SoundEvent[] sahte() {
+        return new SoundEvent[] {
+            SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP,
+            SoundEvents.WOODEN_DOOR_OPEN, SoundEvents.WOODEN_DOOR_CLOSE,
+            SoundEvents.CHEST_OPEN,
+            ModRegistry.KAPI_VURUS.get(), ModRegistry.KAPI_GICIRTI.get(), ModRegistry.KAPI_KILIT.get(),
+            ModRegistry.AYAK_MERDIVEN.get(), ModRegistry.TAS_DUSME.get(), ModRegistry.KEMIK_CITIRTI.get(),
+            ModRegistry.CAM_CATLAMA.get(), ModRegistry.ZINCIR.get()
+        };
+    }
 
     private static final SoundEvent[] ADIM = {
         SoundEvents.ZOMBIE_STEP, SoundEvents.GRAVEL_STEP, SoundEvents.ZOMBIE_STEP
@@ -42,7 +48,9 @@ final class Olaylar {
     private static SoundEvent[] ambient() {
         return new SoundEvent[] {
             SoundEvents.ENDERMAN_STARE, SoundEvents.GHAST_AMBIENT,
-            SoundEvents.WITHER_AMBIENT, ModRegistry.UGULTU.get()
+            SoundEvents.WITHER_AMBIENT, ModRegistry.UGULTU.get(),
+            ModRegistry.RUZGAR.get(), ModRegistry.UZAK_KIKIRTI.get(), ModRegistry.PIYANO_UZAK.get(),
+            ModRegistry.KULAK_CINLAMASI.get(), ModRegistry.STATIK_RADYO.get(), ModRegistry.NEFES_YAKIN.get()
         };
     }
 
@@ -66,7 +74,7 @@ final class Olaylar {
 
         // 2) Arkadan sahte sesler
         if (gece && r.nextFloat() < sans(0.10f, carpan)) {
-            Net.ses(p, pick(r, SAHTE), r.nextInt(81) - 40, 4 + r.nextInt(6), 1.0f, 0.9f);
+            Net.ses(p, pick(r, sahte()), r.nextInt(81) - 40, 4 + r.nextInt(6), 1.0f, 0.9f);
         }
 
         // 3) Sahte alarm: sert bir çarpma, sonra hiçbir şey (görüntü yok). Korkuyu tırmandırır.

@@ -6,6 +6,7 @@
 - **Ragebait sohbeti:** "ağlaa", "sonn", "dogukann" gibi kısa, alaycı satırlar. Oyuncu yazınca bazen "banamı diyorsun?" cevabı.
 - **Jumpscare öncesi uyarı:** Jumpscare'den ~1.5 saniye önce "ARKANDAYIM ARKDANDAYIM ARKANDAYIM".
 - **Final:** Altı kayıt bulununca gece gelen flawer yenilebilir. Yenince hikâye biter.
+- **Yeni sesler:** 14 sentezlenmiş ses (kapı, zincir, statik radyo, nefes, cam, taş, uzak kıkırtı, piyano, rüzgâr, merdiven, kulak çınlaması, kemik). Ortam ve sahte seslere eklendi.
 - **HUD:** Yazı etiketleri (KORKU %, KAYIT, HAÇ) kaldırıldı; yalnız çubuklar ve ikonlar kaldı.
 
 ## 1.3.0
