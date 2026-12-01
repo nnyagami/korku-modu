@@ -66,7 +66,7 @@ public final class Config {
                 .define("kirkayak", true);
         MEKANLAR = b.comment("Oyuncu rastgele anlarda kapalı mekanlara (6 kayıt odası + son oda) ışınlansın mı?")
                 .define("mekanlar", true);
-        KIRKAYAK_HASAR = b.comment("Kırkayağın oyuncuya tek vuruşta verdiği hasar (2 = 1 kalp). Haç varsa engellenir.")
+        KIRKAYAK_HASAR = b.comment("Kırkayağın oyuncuya tek vuruşta verdiği hasar (4 = 2 kalp). Haç varsa engellenir.")
                 .defineInRange("kirkayakHasar", 4.0, 0.0, 20.0);
         b.pop();
 

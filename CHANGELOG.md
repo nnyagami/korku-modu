@@ -1,6 +1,7 @@
 # Değişiklik Günlüğü
 
 ## Mekanlar ve Bakan güncellemesi (1.3.0)
+- **QA düzeltmeleri:** Mekan oda kodu eksikken 0 okunuyordu; bu yüzden herkes "mekanda" sayılıp dünya olayları ve mekan tetiklemeleri kapanıyordu ve normal dünyadaki oyuncular ışınlanıyordu. Düzeltildi. Final flawer yanlışlıkla silinip oyuncu final odada kilitli kalabiliyordu; düzeltildi ve yeniden doğar. Kayıt notu yerde kaybolmuyor. Oyuncu bir odada 15 dakikadan uzun kalırsa eve döner. Kayıt ekranında ilerleme sayacı "Kapat" düğmesiyle çakışmıyor. Mekanlarda kırkayak doğmaz. Odalarda sönük ruh fenerleri var.
 - **6 kapalı mekan + son oda:** Oyuncu uyandığında, mağarada, gezerken veya jumpscare'den sonra dünyanın dışındaki bir odaya ışınlanır. Kapı yoktur. Her odada bir kayıt notu vardır; notu alınca oyuncu uyanır ve eve döner.
 - **Ambiyans:** Her odanın kendi ses seti vardır (yatak odası, mağara, koridor, komşu evi, kuyu, ayna odası).
 - **Bakan:** Bembeyaz, sabit duran, zarar vermeyen varlıklar. Yüzleri oyuncuyu takip eder.

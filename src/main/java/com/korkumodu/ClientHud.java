@@ -39,14 +39,25 @@ public final class ClientHud {
     @SubscribeEvent
     public static void onOverlay(RenderGuiOverlayEvent.Post e) {
         if (e.getOverlay() != VanillaGuiOverlay.HOTBAR.type()) return;
-        if (!Config.KORKU_HUD.get()) return;
-
         gorunen += (hedef - gorunen) * 0.08f;
         float k = Math.max(0f, Math.min(100f, gorunen));
 
         GuiGraphics g = e.getGuiGraphics();
         int w = e.getWindow().getGuiScaledWidth();
         int h = e.getWindow().getGuiScaledHeight();
+
+        if (Config.KORKU_HUD.get()) {
+            korkuGostergesi(g, h, k);
+        }
+        if (Config.KAYIT_NOTLARI.get()) {
+            kayitNoktalari(g, Minecraft.getInstance());
+        }
+        hacGostergesi(g, Minecraft.getInstance(), w, h);
+    }
+
+    /** Korku göstergeleri: kalp atışı kenarı ve sol altta korku barı. */
+    private static void korkuGostergesi(GuiGraphics g, int h, float k) {
+        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         long now = System.currentTimeMillis();
 
         // Kalp atışı: korku arttıkça hızlanır (1000 ms -> 300 ms)
@@ -64,10 +75,7 @@ public final class ClientHud {
             g.fill(w - KENAR, 0, w, h, renk);
         }
 
-        Minecraft mc = Minecraft.getInstance();
-        korkuBari(g, mc, h, k);
-        kayitNoktalari(g, mc);
-        hacGostergesi(g, mc, w, h);
+        korkuBari(g, Minecraft.getInstance(), h, k);
     }
 
     /** Sol altta yüzdeli korku barı. Renk: sakin mavi-gri, sonra turuncu, en son kırmızı. */

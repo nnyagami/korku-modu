@@ -69,14 +69,15 @@ public class ClientNotEkrani extends Screen {
         // İlerleme: bulunan notlar dolu, bulunmayanlar boş
         int mask = ClientNotlar.getMask();
         int baslangicX = width / 2 - (Notlar.TOPLAM * 13 - 3) / 2;
-        int noktaY = py + PANEL_H - 44;
+        // Kapat düğmesiyle çakışmasın diye ilerleme alanı yukarıda tutulur
+        int noktaY = py + PANEL_H - 62;
         for (int i = 0; i < Notlar.TOPLAM; i++) {
             int nx = baslangicX + i * 13;
             boolean bulundu = (mask & (1 << i)) != 0;
             g.fill(nx, noktaY, nx + 10, noktaY + 8, bulundu ? 0xFF8A5A1A : 0x44000000);
         }
         g.drawCenteredString(font, Component.literal(Integer.bitCount(mask) + "/" + Notlar.TOPLAM),
-                width / 2, noktaY + 12, YAZI);
+                width / 2, noktaY + 11, YAZI);
 
         int[] kb = kapatKutusu();
         boolean ustunde = mx >= kb[0] && mx <= kb[0] + kb[2] && my >= kb[1] && my <= kb[1] + kb[3];

@@ -24,6 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 
 /**
@@ -75,6 +76,9 @@ final class Mekan {
     private static final String ODA = "korkumodu_mekan";
     private static final String EV = "korkumodu_ev";
     private static final String CIKIS = "korkumodu_mekan_cikis";
+    private static final String ZAMAN = "korkumodu_mekan_zaman";
+    /** Normal bir odada bu süreden uzun kalan oyuncu güvenlik için eve döner (tick): 15 dakika. */
+    static final long ODA_SURE_TICK = 15L * 60L * 20L;
 
     /** Hazır bölgeler (oyuncu UUID'leri). Bellekte tutulur; yeniden girişte yeniden kurulur. */
     private static final Set<UUID> HAZIR = new HashSet<>();
@@ -139,9 +143,18 @@ final class Mekan {
         return new AABB(o.getX(), o.getY(), o.getZ(), o.getX() + s, o.getY() + y, o.getZ() + s);
     }
 
+    /**
+     * Oyuncunun mekan oda kodu; hiç mekana girmemişse -1. getInt anahtar yoksa 0 döndürdüğü
+     * için doğrudan getInt kullanılmaz: aksi halde herkes "odada" sayılır.
+     */
+    static int odaKodu(ServerPlayer p) {
+        CompoundTag e = p.getPersistentData();
+        return e.contains(ODA) ? e.getInt(ODA) : -1;
+    }
+
     /** Oyuncu şu an bir mekanın içinde mi? */
     static boolean icinde(ServerPlayer p) {
-        return p.getPersistentData().getInt(ODA) != -1;
+        return odaKodu(p) != -1;
     }
 
     /** (px,pz) noktasından (hx,hz) noktasına bakan yönün yaw açısı (derece). */
@@ -209,7 +222,17 @@ final class Mekan {
     }
 
     private static void dekor(ServerLevel level, BlockPos o, int oda) {
-        int c = boyut(oda) / 2;
+        int s = boyut(oda);
+        int yk = yukseklik(oda);
+        BlockState fener = Blocks.SOUL_LANTERN.defaultBlockState()
+                .setValue(BlockStateProperties.HANGING, true);
+        int[] k = {2, s - 3};
+        for (int x : k) {
+            for (int z : k) {
+                level.setBlock(o.offset(x, yk - 2, z), fener, 2);
+            }
+        }
+        int c = s / 2;
         if (oda == 0) {
             doldur(level, o.offset(c - 2, 1, c - 2), o.offset(c + 2, 1, c + 2), Blocks.RED_CARPET.defaultBlockState());
         } else if (oda == 4) {
@@ -291,22 +314,25 @@ final class Mekan {
         ServerLevel nether = p.getServer().getLevel(Level.NETHER);
         if (nether == null) return;
         CompoundTag e = p.getPersistentData();
-        if (e.getInt(ODA) == -1) {
+        if (odaKodu(p) == -1) {
             evKaydet(p);
         }
         e.putInt(ODA, oda);
+        e.putLong(ZAMAN, nether.getGameTime());
 
         BlockPos o = odaKoku(p, oda);
+        yukle(nether, o, oda);
         odaBosalt(nether, o, oda);
         RandomSource r = p.getRandom();
         int s = boyut(oda);
         int c = s / 2;
 
         if (oda == FINAL) {
+            // Final yaratık 14 blok ötede doğar: yüzleşme görülebilir mesafede olsun
             double px = o.getX() + c + 0.5;
             double pz = o.getZ() + s - 10.5;
-            double fx = o.getX() + c + 0.5;
-            double fz = o.getZ() + 4.5;
+            double fx = px;
+            double fz = pz - 14.0;
             bakanlar(nether, o, oda, r);
             p.teleportTo(nether, px, o.getY() + 1, pz, yon(px, pz, fx, fz), 0f);
             FisildayanYonetici.dogurFinalAt(p, nether, fx, o.getY() + 1, fz, st);
@@ -320,6 +346,20 @@ final class Mekan {
         double px = o.getX() + 4.5;
         double pz = o.getZ() + 4.5;
         p.teleportTo(nether, px, o.getY() + 1, pz, yon(px, pz, nx, nz), 0f);
+    }
+
+    /** Odanın kapsadığı chunk'ları yükler; entity işlemleri yüklenmemiş alana denk gelmesin. */
+    private static void yukle(ServerLevel level, BlockPos o, int oda) {
+        int s = boyut(oda);
+        int cx0 = o.getX() >> 4;
+        int cx1 = (o.getX() + s) >> 4;
+        int cz0 = o.getZ() >> 4;
+        int cz1 = (o.getZ() + s) >> 4;
+        for (int cx = cx0; cx <= cx1; cx++) {
+            for (int cz = cz0; cz <= cz1; cz++) {
+                level.getChunk(cx, cz);
+            }
+        }
     }
 
     /** Eski Bakan'ları ve eşyaları temizler (oda her girişte taze hazırlanır). */
@@ -355,9 +395,9 @@ final class Mekan {
      * Her tick çağrılır; yalnızca normal odalarda (son oda hariç) çalışır.
      */
     static void dongu(ServerPlayer p) {
-        CompoundTag e = p.getPersistentData();
-        int oda = e.getInt(ODA);
+        int oda = odaKodu(p);
         if (oda == -1 || oda == FINAL) return;
+        if (p.serverLevel().dimension() != Level.NETHER) return;
         BlockPos o = odaKoku(p, oda);
         int s = boyut(oda);
         int span = s - 4;
@@ -379,9 +419,10 @@ final class Mekan {
     /** Oyuncuyu odadan çıkarıp eve (ziyaret öncesi konuma) döndürür. */
     static void cikar(ServerPlayer p) {
         CompoundTag e = p.getPersistentData();
-        int oda = e.getInt(ODA);
+        int oda = odaKodu(p);
         if (oda == -1) return;
-        odaBosalt(p.serverLevel(), odaKoku(p, oda), oda);
+        ServerLevel nether = p.getServer().getLevel(Level.NETHER);
+        if (nether != null) odaBosalt(nether, odaKoku(p, oda), oda);
         e.putInt(ODA, -1);
         ServerLevel ov = p.getServer().overworld();
         if (e.contains(EV + "_x")) {
@@ -405,9 +446,8 @@ final class Mekan {
 
     /** Oyuncu bir mekanda ölürse: mekan durumu sıfırlanır, final yaratığı silinir. */
     static void olumde(ServerPlayer p, PlayerState st) {
-        CompoundTag e = p.getPersistentData();
-        if (e.getInt(ODA) == -1) return;
-        e.putInt(ODA, -1);
+        if (odaKodu(p) == -1) return;
+        p.getPersistentData().putInt(ODA, -1);
         if (st != null && st.fisId != null) {
             discardId(p.serverLevel(), st.fisId);
             st.fisId = null;
@@ -511,10 +551,31 @@ final class Mekan {
         if (e != null) e.discard();
     }
 
+    /**
+     * Final odada yaratık yoksa ve flawer yenilmediyse yeniden doğurur. Böylece oyuncu
+     * hiçbir çıkış olmadan kilitli kalmaz.
+     */
+    static void finalKontrol(ServerPlayer p, PlayerState st) {
+        if (odaKodu(p) != FINAL || st.fisId != null || Flawer.yenildi(p)) return;
+        ServerLevel nether = p.getServer().getLevel(Level.NETHER);
+        if (nether == null) return;
+        BlockPos o = odaKoku(p, FINAL);
+        int c = boyut(FINAL) / 2;
+        double px = o.getX() + c + 0.5;
+        double fz = o.getZ() + boyut(FINAL) - 10.5 - 14.0;
+        FisildayanYonetici.dogurFinalAt(p, nether, px, o.getY() + 1, fz, st);
+    }
+
     /** Her 5 saniyede: mekanın içindeyse yaratıkları temizler ve oda ambiyansını çalar. */
     static void tick(ServerPlayer p, ServerLevel level) {
-        int oda = p.getPersistentData().getInt(ODA);
+        int oda = odaKodu(p);
         if (oda == -1) return;
+        // Güvenlik: normal odada çok uzun kalan oyuncu kilitli kalmasın, eve döner
+        long giris = p.getPersistentData().getLong(ZAMAN);
+        if (oda != FINAL && level.getGameTime() - giris > ODA_SURE_TICK) {
+            cikar(p);
+            return;
+        }
         temizle(level, odaKoku(p, oda), oda);
 
         RandomSource r = p.getRandom();

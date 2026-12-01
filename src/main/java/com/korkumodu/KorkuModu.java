@@ -79,6 +79,7 @@ public class KorkuModu {
 
         korkuGuncelle(p, level, st, gece);
         Mekan.tick(p, level);
+        Mekan.finalKontrol(p, st);
 
         if (st.golgeId != null) {
             Gozetleyici.yonet(p, level, gece, st);
@@ -92,7 +93,7 @@ public class KorkuModu {
 
         if (p.tickCount % 100 != 0) return; // her 5 saniyede bir
 
-        KirkayakYonetici.dene(p, level, p.getRandom(), st);
+        if (!Mekan.icinde(p)) KirkayakYonetici.dene(p, level, p.getRandom(), st); // mekanda kırkayak doğmaz
         Mekan.dene(p, level, st, gece);
         if (Mekan.icinde(p)) return; // mekanın içinde dünya olayları yok
 

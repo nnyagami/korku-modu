@@ -81,7 +81,9 @@ final class Notlar {
     static void yerlestir(ServerLevel level, double x, double y, double z, int idx) {
         ItemStack s = new ItemStack(ModRegistry.NOT.get());
         s.getOrCreateTag().putInt(ANAHTAR_NOT, idx);
-        level.addFreshEntity(new ItemEntity(level, x, y, z, s));
+        ItemEntity it = new ItemEntity(level, x, y, z, s);
+        it.setUnlimitedLifetime(); // not yere düşüp kaybolmasın: oyuncu odada uzun kalabilir
+        level.addFreshEntity(it);
     }
 
     /** Bir not toplandığında: ilerlemeyi kaydet, istemciye bildir, zil sesi ve bilgi mesajı. */

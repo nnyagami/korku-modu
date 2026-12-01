@@ -118,7 +118,7 @@ final class FisildayanYonetici {
 
         Vec3 fark = p.position().subtract(f.position());
         double mesafe = fark.length();
-        if (mesafe > 45) {
+        if (!finalMi && mesafe > 45) {
             kaldir(f, st);
             return;
         }
