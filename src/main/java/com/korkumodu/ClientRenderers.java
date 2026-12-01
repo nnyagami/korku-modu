@@ -15,6 +15,7 @@ public final class ClientRenderers {
     public static void kaydet(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ModRegistry.FISILDAYAN.get(), FisildayanRenderer::new);
         e.registerEntityRenderer(ModRegistry.KIRKAYAK.get(), KirkayakRenderer::new);
+        e.registerEntityRenderer(ModRegistry.BAKAN.get(), BakanRenderer::new);
     }
 
     @SubscribeEvent

@@ -1,5 +1,13 @@
 # Değişiklik Günlüğü
 
+## Mekanlar ve Bakan güncellemesi (1.3.0)
+- **6 kapalı mekan + son oda:** Oyuncu uyandığında, mağarada, gezerken veya jumpscare'den sonra dünyanın dışındaki bir odaya ışınlanır. Kapı yoktur. Her odada bir kayıt notu vardır; notu alınca oyuncu uyanır ve eve döner.
+- **Ambiyans:** Her odanın kendi ses seti vardır (yatak odası, mağara, koridor, komşu evi, kuyu, ayna odası).
+- **Bakan:** Bembeyaz, sabit duran, zarar vermeyen varlıklar. Yüzleri oyuncuyu takip eder.
+- **Son oda:** Altı kayıt bulununca gelen flawer ile gerilimli yüzleşme. Yüzleşmeden önce 10 saniye kıpırdamadan bakar.
+- **Ayar:** `ozellikler.mekanlar` (varsayılan true).
+- Dünyaya düşen kayıt notları kaldırıldı; notlar yalnızca odalarda bulunur.
+
 ## Sohbet ve hikâye güncellemesi (1.3.0)
 - **flawer:** Bütün uyarılar sohbetten gelir (`<flawer> ...`) ve Tab listesinde "flawer" görünür.
   Metin havuzu 100'den fazla cümle; tekrar etmeden sırayla seçilir.

@@ -80,3 +80,9 @@ gradle build
 - Olaylar gece saatlerinde (Minecraft saati 13000–23000) çalışır.
 - Gerilim değerleri (eşikler, süreler, olasılıklar) oyun içi testle ayarlanmalıdır; bu sürüm
   derleme doğrulamasından geçti ama oyunda henüz test edilmedi.
+
+
+## Mekanlar (hikâye)
+Oyuncu rastgele anlarda (uyanınca, mağarada, gezerken, jumpscare'den sonra) dünyanın dışındaki kapalı bir odaya ışınlanır.
+Her odada bir kayıt notu vardır. Notu alınca oyuncu uyanır ve eve döner. Altı kayıt bulununca son odada flawer ile yüzleşme başlar.
+Odalarda bembeyaz, zarar vermeyen Bakan'lar bulunabilir. Ayar: `ozellikler.mekanlar`.

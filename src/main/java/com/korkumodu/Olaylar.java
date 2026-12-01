@@ -127,25 +127,11 @@ final class Olaylar {
             Gozetleyici.dogur(p, level, r, st);
         }
 
-        // 11) Fısıldayan: karanlıkta kovalar, ışıkta geri çekilir (final flawer yoksa)
-        boolean finalUygun = Notlar.hepsiBulundu(p) && !Flawer.yenildi(p);
+        // 11) Fısıldayan: karanlıkta kovalar, ışıkta geri çekilir
         if (gece && Config.FISILDAYAN.get() && st.fisId == null && zaman >= st.fisBekleme
-                && !finalUygun
                 && level.getMaxLocalRawBrightness(p.blockPosition()) < 6
                 && r.nextFloat() < sans(0.05f, carpan)) {
             FisildayanYonetici.dogur(p, level, r, st);
-        }
-
-        // 11b) Final: tüm kayıtlar bulununca gece gelen flawer (yenilebilir)
-        if (gece && Config.FISILDAYAN.get() && st.fisId == null && zaman >= st.fisBekleme
-                && finalUygun && r.nextFloat() < sans(0.04f, carpan)) {
-            FisildayanYonetici.dogurFinal(p, level, r, st);
-        }
-
-        // 12) Kayıt notu: gece yere düşer, oyuncu hepsini bulana kadar
-        if (gece && Config.KAYIT_NOTLARI.get() && !Notlar.hepsiBulundu(p)
-                && r.nextFloat() < sans(0.012f, carpan)) {
-            Notlar.spawn(p, level, r);
         }
 
         // 13) Jumpscare: yalnızca korku eşiği aşılınca ve bekleme dolunca
@@ -182,6 +168,7 @@ final class Olaylar {
     /** Gerçek jumpscare: görüntü + ses, ardından korku düşer ve rahatlama başlar. */
     static void jumpscare(ServerPlayer p, PlayerState st, long zaman) {
         st.sonJumpscare = zaman;
+        st.jumpscareSonrasi = true; // mekan ziyareti tetikleyicisi
         st.rahatlamaBitis = zaman + RAHATLAMA_TICK;
         st.korku = Math.max(0f, st.korku - RAHATLAMA_DUSUS);
 

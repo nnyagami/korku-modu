@@ -77,27 +77,11 @@ final class Notlar {
         return (idx >= 0 && idx < TOPLAM) ? idx : -1;
     }
 
-    /** Oyuncunun henüz bulmadığı bir notu, önünde ~10-14 blok uzakta yere düşürür. */
-    static void spawn(ServerPlayer p, ServerLevel level, RandomSource r) {
-        int mask = bulunan(p);
-        List<Integer> bos = new ArrayList<>();
-        for (int i = 0; i < TOPLAM; i++) {
-            if ((mask & (1 << i)) == 0) bos.add(i);
-        }
-        if (bos.isEmpty()) return;
-
-        int idx = bos.get(r.nextInt(bos.size()));
-        double yaw = Math.toRadians(p.getYRot() + (r.nextInt(121) - 60));
-        double mesafe = 10 + r.nextInt(5);
-        double x = p.getX() - Math.sin(yaw) * mesafe;
-        double z = p.getZ() + Math.cos(yaw) * mesafe;
-        BlockPos bp = BlockPos.containing(x, p.getY(), z);
-        if (!level.hasChunkAt(bp)) return;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bp.getX(), bp.getZ());
-
+    /** Notu verilen konuma (mekan odasının içine) yerleştirir. */
+    static void yerlestir(ServerLevel level, double x, double y, double z, int idx) {
         ItemStack s = new ItemStack(ModRegistry.NOT.get());
         s.getOrCreateTag().putInt(ANAHTAR_NOT, idx);
-        level.addFreshEntity(new ItemEntity(level, x, y + 0.5, z, s));
+        level.addFreshEntity(new ItemEntity(level, x, y, z, s));
     }
 
     /** Bir not toplandığında: ilerlemeyi kaydet, istemciye bildir, zil sesi ve bilgi mesajı. */
@@ -116,5 +100,6 @@ final class Notlar {
         p.sendSystemMessage(Component.literal("Kayıt bulundu (" + Integer.bitCount(mask) + "/" + TOPLAM + ")")
                 .withStyle(ChatFormatting.GRAY));
         Flawer.kayitBulundu(p, mask);
+        Mekan.cikisIste(p); // not alınınca oyuncu uyanır ve eve döner
     }
 }

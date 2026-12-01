@@ -1,12 +1,16 @@
 package com.korkumodu;
 
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -16,8 +20,9 @@ import net.minecraft.world.phys.Vec3;
  * Yürürken ayak sesi çıkarır. Oyuncudan 10 bloktan uzaktayken 3 saniyede bir mp3 çağrısı yapar.
  * 2 bloktan yakına gelirse saldırır (haç varsa püskürtülür). 2 dakika sonra kaybolur.
  *
- * Final: bütün kayıtlar bulununca gelen flawer. Yenilebilir, kaybolmaz, ışıktan çekilmez,
- * her 1.5 saniyede bir vurur. Yenince hikâye biter ({@link Flawer#yendi}).
+ * Final flawer: yalnızca son mekanda (tüm kayıtlar bulununca) doğar. Yenilebilir, kaybolmaz,
+ * ışıktan çekilmez; doğduktan sonra {@link Mekan#DURMA_TICK} kadar kıpırdamadan bakar.
+ * Yenince hikâye biter ({@link Flawer#yendi}).
  */
 final class FisildayanYonetici {
 
@@ -41,45 +46,51 @@ final class FisildayanYonetici {
 
     /** Oyuncunun arkasında (18-22 blok uzakta) yeni bir Fısıldayan doğurur. */
     static void dogur(ServerPlayer p, ServerLevel level, RandomSource r, PlayerState st) {
-        Fisildayan f = yerlestir(p, level, r, 18 + r.nextInt(5), false);
-        if (f == null) return;
-        st.fisId = f.getUUID();
-        st.fisSure = level.getGameTime();
-        st.fisSes = 0;
-    }
-
-    /** Tüm kayıtlar bulununca: oyuncunun yakınında, yenilebilir final flawer doğar. */
-    static void dogurFinal(ServerPlayer p, ServerLevel level, RandomSource r, PlayerState st) {
-        Fisildayan f = yerlestir(p, level, r, 12 + r.nextInt(5), true);
-        if (f == null) return;
-        st.fisId = f.getUUID();
-        st.fisSure = level.getGameTime();
-        st.fisSes = 0;
-        Net.ses(p, ModRegistry.STATIK_RADYO.get(), r.nextInt(41) - 20, 4, 1.2f, 0.8f);
-        Flawer.tepki(p, r, Flawer.FINAL);
-    }
-
-    private static Fisildayan yerlestir(ServerPlayer p, ServerLevel level, RandomSource r, double mesafe, boolean finalMi) {
         double aci = Math.toRadians(p.getYRot() + 180.0 + (r.nextInt(81) - 40));
+        double mesafe = 18 + r.nextInt(5);
         double x = p.getX() - Math.sin(aci) * mesafe;
         double z = p.getZ() + Math.cos(aci) * mesafe;
         BlockPos bp = BlockPos.containing(x, p.getY(), z);
-        if (!level.hasChunkAt(bp)) return null;
+        if (!level.hasChunkAt(bp)) return;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bp.getX(), bp.getZ());
 
         Fisildayan f = ModRegistry.FISILDAYAN.get().create(level);
-        if (f == null) return null;
-        if (finalMi) {
-            f.getPersistentData().putBoolean(FINAL_ETIKET, true);
-            f.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(FINAL_CAN);
-            f.setHealth((float) FINAL_CAN);
-            f.setCustomName(net.minecraft.network.chat.Component.literal(Flawer.AD));
-            f.setCustomNameVisible(false);
-        }
+        if (f == null) return;
         f.moveTo(x, y, z, p.getYRot(), 0.0f);
         f.setPersistenceRequired();
         level.addFreshEntity(f);
-        return f;
+
+        st.fisId = f.getUUID();
+        st.fisSure = level.getGameTime();
+        st.fisSes = 0;
+    }
+
+    /**
+     * Son mekanda final flawer'ı doğurur. Doğduğunda kıpırdamadan oyuncuya bakar (yüzleşme),
+     * sonra yürümeye ve vurmaya başlar.
+     */
+    static void dogurFinalAt(ServerPlayer p, ServerLevel level, double x, double y, double z, PlayerState st) {
+        Fisildayan f = ModRegistry.FISILDAYAN.get().create(level);
+        if (f == null) return;
+        f.getPersistentData().putBoolean(FINAL_ETIKET, true);
+        f.getAttribute(Attributes.MAX_HEALTH).setBaseValue(FINAL_CAN);
+        f.setHealth((float) FINAL_CAN);
+        f.setCustomName(Component.literal(Flawer.AD));
+        f.setCustomNameVisible(false);
+        f.moveTo(x, y, z, Mekan.yon(x, z, p.getX(), p.getZ()), 0.0f);
+        f.setPersistenceRequired();
+        level.addFreshEntity(f);
+
+        long zaman = level.getGameTime();
+        st.fisId = f.getUUID();
+        st.fisSure = zaman;
+        st.fisSes = 0;
+        st.fisDurmaBitis = zaman + Mekan.DURMA_TICK;
+        st.korku = Math.min(100f, st.korku + 20f);
+
+        RandomSource r = p.getRandom();
+        Net.ses(p, ModRegistry.STATIK_RADYO.get(), r.nextInt(41) - 20, 4, 1.2f, 0.8f);
+        Flawer.tepki(p, r, Flawer.FINAL);
     }
 
     /** Her 5 tickte bir çağrılır: Fısıldayan'ı yürütür, seslerini çalar veya kaldırır. */
@@ -92,6 +103,14 @@ final class FisildayanYonetici {
 
         boolean finalMi = f.getPersistentData().getBoolean(FINAL_ETIKET);
         long zaman = level.getGameTime();
+
+        // Final yüzleşme: kıpırdamadan bakar
+        if (finalMi && zaman < st.fisDurmaBitis) {
+            f.getNavigation().stop();
+            f.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+            return;
+        }
+
         if (!finalMi && (!gece || zaman - st.fisSure > OMUR_TICK)) {
             kaldir(f, st);
             return;
@@ -146,7 +165,7 @@ final class FisildayanYonetici {
             HacItem.kullan(p, hac);
             Flawer.tepki(p, r, Flawer.PUSKUR);
         } else {
-            p.hurt(level.damageSources().mobAttack((net.minecraft.world.entity.LivingEntity) f), 2.0f);
+            p.hurt(level.damageSources().mobAttack((LivingEntity) f), 2.0f);
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 50, 0, false, false));
             Flawer.tepki(p, r, Flawer.SALDIRI);
             st.korku = Math.min(100f, st.korku + 15f);
@@ -158,7 +177,7 @@ final class FisildayanYonetici {
         st.fisBekleme = level.getGameTime() + BEKLEME_TICK;
     }
 
-    /** Final flawer: yenilmez değil, ama kaybolmaz; saldırısı süreli ve haç da onu durdurur. */
+    /** Final flawer: kaybolmaz; saldırısı süreli, haç da onu püskürtür. */
     private static void finalSaldiri(ServerPlayer p, ServerLevel level, PlayerState st, Entity f) {
         long zaman = level.getGameTime();
         if (zaman < st.fisSaldiri) return;
@@ -171,7 +190,7 @@ final class FisildayanYonetici {
             Flawer.tepki(p, r, Flawer.PUSKUR);
             return;
         }
-        p.hurt(level.damageSources().mobAttack((net.minecraft.world.entity.LivingEntity) f), FINAL_HASAR);
+        p.hurt(level.damageSources().mobAttack((LivingEntity) f), FINAL_HASAR);
         p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false));
         st.korku = Math.min(100f, st.korku + 8f);
         Flawer.tepki(p, r, Flawer.SALDIRI);

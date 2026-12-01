@@ -23,6 +23,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue KORKU_HUD;
     public static final ForgeConfigSpec.BooleanValue SIS;
     public static final ForgeConfigSpec.BooleanValue KIRKAYAK;
+    public static final ForgeConfigSpec.BooleanValue MEKANLAR;
     public static final ForgeConfigSpec.DoubleValue KIRKAYAK_HASAR;
 
     static {
@@ -55,7 +56,7 @@ public final class Config {
                 .define("fisildayan", true);
         ISIK_SONDURME = b.comment("Yakındaki meşaleler rastgele düşsün mü?")
                 .define("isikSondurme", true);
-        KAYIT_NOTLARI = b.comment("Gece yere düşen toplanabilir kayıt notları (6 parça hikâye).")
+        KAYIT_NOTLARI = b.comment("Kayıt notları (6 parça hikâye): her biri kapalı bir mekanda saklı.")
                 .define("kayitNotlari", true);
         KORKU_HUD = b.comment("Korku barı ve kenar nabzı gösterilsin mi? (sadece istemci)")
                 .define("korkuHud", true);
@@ -63,6 +64,8 @@ public final class Config {
                 .define("sis", true);
         KIRKAYAK = b.comment("Gizli kırkayak (karanlık mağaralarda sessizce yaklaşır ve saldırır) açık mı?")
                 .define("kirkayak", true);
+        MEKANLAR = b.comment("Oyuncu rastgele anlarda kapalı mekanlara (6 kayıt odası + son oda) ışınlansın mı?")
+                .define("mekanlar", true);
         KIRKAYAK_HASAR = b.comment("Kırkayağın oyuncuya tek vuruşta verdiği hasar (2 = 1 kalp). Haç varsa engellenir.")
                 .defineInRange("kirkayakHasar", 4.0, 0.0, 20.0);
         b.pop();

@@ -34,6 +34,11 @@ public final class ModRegistry {
                     .clientTrackingRange(8)
                     .build("korkumodu:kirkayak"));
 
+    public static final RegistryObject<EntityType<Bakan>> BAKAN = ENTITIES.register("bakan",
+            () -> EntityType.Builder.of(Bakan::new, MobCategory.MISC)
+                    .sized(0.6f, 1.95f)
+                    .build("korkumodu:bakan"));
+
     public static final RegistryObject<SoundEvent> FISILTI = sound("whisper");
     public static final RegistryObject<SoundEvent> UGULTU = sound("drone");
     public static final RegistryObject<SoundEvent> KALP = sound("heartbeat");

@@ -55,4 +55,13 @@ final class PlayerState {
 
     /** Son sohbet cevabının zamanı (sıklık sınırı için). */
     long sohbetCevapZaman = 0L;
+
+    /** Mekan ziyaretleri: sonraki ziyaret için bekleme bitişi, uyanma ve jumpscare tetikleyicileri. */
+    long mekanBekleme = 0L;
+    boolean uyandi = false;
+    boolean onceUyuyordu = false;
+    boolean jumpscareSonrasi = false;
+
+    /** Final flawer'ın yüzleşme beklemesinin bitiş zamanı (tick). */
+    long fisDurmaBitis = 0L;
 }

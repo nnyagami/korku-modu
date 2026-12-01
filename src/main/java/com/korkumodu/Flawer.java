@@ -356,6 +356,7 @@ final class Flawer {
         konus(p, sec(p.getRandom(), FINAL_OLUM));
         p.sendSystemMessage(Component.literal("Hikâye tamamlandı.").withStyle(ChatFormatting.GRAY));
         sekmedenCikar(p);
+        Mekan.cikisIste(p);
         Net.ses(p, ModRegistry.ZIL.get(), 0f, 1.5f, 1.0f, 0.7f);
         Net.ses(p, ModRegistry.CAM_CATLAMA.get(), 0f, 2f, 1.0f, 0.9f);
         if (st != null) {

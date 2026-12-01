@@ -50,6 +50,9 @@ public class KorkuModu {
         // Yaklaşan adımlar her tick ilerler
         Olaylar.siraIsle(p, level, st);
 
+        // Kayıt notu alındıysa oyuncu uyanır ve eve döner
+        Mekan.cikisKontrol(p);
+
         // Gecikmeli jumpscare ("ARKANDAYIM" satırından sonra) ve planlı sohbet satırları
         long zt = level.getGameTime();
         if (st.bekleyenJumpscare > 0 && zt >= st.bekleyenJumpscare) {
@@ -66,7 +69,13 @@ public class KorkuModu {
         long t = level.getDayTime() % 24000L;
         boolean gece = t >= 13000L && t <= 23000L;
 
+        // Uyanma tetikleyicisi: uyku bitince
+        boolean uyuyor = p.isSleeping();
+        if (st.onceUyuyordu && !uyuyor) st.uyandi = true;
+        st.onceUyuyordu = uyuyor;
+
         korkuGuncelle(p, level, st, gece);
+        Mekan.tick(p, level);
 
         if (st.golgeId != null) {
             Gozetleyici.yonet(p, level, gece, st);
@@ -81,6 +90,8 @@ public class KorkuModu {
         if (p.tickCount % 100 != 0) return; // her 5 saniyede bir
 
         KirkayakYonetici.dene(p, level, p.getRandom(), st);
+        Mekan.dene(p, level, st, gece);
+        if (Mekan.icinde(p)) return; // mekanın içinde dünya olayları yok
 
         int zorluk = Math.max(1, Math.min(3, Config.ZORLUK.get()));
         float zorlukCarpan = zorluk == 1 ? 0.6f : (zorluk == 3 ? 1.5f : 1.0f);
@@ -116,6 +127,7 @@ public class KorkuModu {
     private void olusturAtributlar(EntityAttributeCreationEvent e) {
         e.put(ModRegistry.FISILDAYAN.get(), Fisildayan.ozellikler().build());
         e.put(ModRegistry.KIRKAYAK.get(), Kirkayak.ozellikler().build());
+        e.put(ModRegistry.BAKAN.get(), Bakan.ozellikler().build());
     }
 
     private void sekmeIcerigi(BuildCreativeModeTabContentsEvent e) {
@@ -131,6 +143,7 @@ public class KorkuModu {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Net.notDurumu(p, Notlar.bulunan(p));
         Flawer.sekmeyeEkle(p);
+        Mekan.cikar(p); // çıkışta mekanda kalmışsa eve dön
     }
 
     /** Oyuncu yazınca flawer bazen cevap verir. */
@@ -145,6 +158,10 @@ public class KorkuModu {
     /** Final flawer'ı oyuncu öldürürse hikâye biter. */
     @SubscribeEvent
     public void onOlum(LivingDeathEvent e) {
+        if (e.getEntity() instanceof ServerPlayer sp) {
+            Mekan.olumde(sp, durumlar.get(sp.getUUID()));
+            return;
+        }
         if (!(e.getEntity() instanceof Fisildayan f)) return;
         if (!f.getPersistentData().getBoolean(FisildayanYonetici.FINAL_ETIKET)) return;
         if (!(e.getSource().getEntity() instanceof ServerPlayer p)) return;
