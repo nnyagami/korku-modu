@@ -112,6 +112,13 @@ public class KorkuModu {
         }
     }
 
+    /** Girişte kayıt ilerlemesini istemciye gönder (HUD ve kayıt ekranı için). */
+    @SubscribeEvent
+    public void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        Net.notDurumu(p, Notlar.bulunan(p));
+    }
+
     @SubscribeEvent
     public void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;

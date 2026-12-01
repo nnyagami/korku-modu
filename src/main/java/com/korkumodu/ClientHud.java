@@ -2,6 +2,8 @@ package com.korkumodu;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
@@ -9,8 +11,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Sadece istemci: korku barı (yumuşak geçişli) ve korku arttıkça kenarların
- * kalp atışı gibi nabız atması.
+ * Sadece istemci: HUD. Kenar nabzı ve kararma, yüzdeli korku barı (renk gerilime göre değişir),
+ * kayıt ilerleme noktaları ve elde (veya yan elde) haç varsa eşya ikonu ile dayanıklılığı.
  */
 @Mod.EventBusSubscriber(modid = "korkumodu", value = Dist.CLIENT)
 public final class ClientHud {
@@ -18,6 +20,10 @@ public final class ClientHud {
     private static volatile float hedef = 0f;   // sunucudan gelen korku
     private static float gorunen = 0f;          // ekranda yumuşatılmış değer
     private static final int KENAR = 30;
+
+    private static final int BAR_W = 100;
+    private static final int NOKTA_W = 12;
+    private static final int NOKTA_ARA = 3;
 
     private ClientHud() {}
 
@@ -58,14 +64,72 @@ public final class ClientHud {
             g.fill(w - KENAR, 0, w, h, renk);
         }
 
-        // Korku barı (sol alt)
-        int bw = 80;
-        int dolu = (int) (bw * k / 100f);
-        int dolguRenk = k > 70f ? 0xFFFF2020 : 0xFFAA1010;
-        g.fill(10, h - 14, 10 + bw, h - 10, 0x88000000);
-        g.fill(10, h - 14, 10 + dolu, h - 10, dolguRenk);
-
         Minecraft mc = Minecraft.getInstance();
-        g.drawString(mc.font, "KORKU", 10, h - 24, 0xAAAAAA, true);
+        korkuBari(g, mc, h, k);
+        kayitNoktalari(g, mc);
+        hacGostergesi(g, mc, w, h);
+    }
+
+    /** Sol altta yüzdeli korku barı. Renk: sakin mavi-gri, sonra turuncu, en son kırmızı. */
+    private static void korkuBari(GuiGraphics g, Minecraft mc, int h, float k) {
+        int x = 10;
+        int y = h - 14;
+        int dolu = (int) (BAR_W * k / 100f);
+
+        g.fill(x - 1, y - 1, x + BAR_W + 1, y + 5, 0xAA000000);
+        g.fill(x, y, x + dolu, y + 4, gerilimRengi(k));
+        // 25, 50, 75 işaretleri
+        for (int t = 25; t <= 75; t += 25) {
+            int tx = x + BAR_W * t / 100;
+            g.fill(tx, y, tx + 1, y + 4, 0xAA000000);
+        }
+        g.drawString(mc.font, "KORKU " + Math.round(k) + "%", x, h - 25, 0xCCCCCC, true);
+    }
+
+    private static int gerilimRengi(float k) {
+        if (k < 40f) return 0xFF5B7A99;
+        if (k < 70f) return 0xFFC77A1A;
+        return 0xFFD02020;
+    }
+
+    /** Sol üstte kayıt ilerlemesi: bulunan her not için dolu bir nokta. */
+    private static void kayitNoktalari(GuiGraphics g, Minecraft mc) {
+        int mask = ClientNotlar.getMask();
+        int x = 10;
+        int y = 10;
+        for (int i = 0; i < Notlar.TOPLAM; i++) {
+            int nx = x + i * (NOKTA_W + NOKTA_ARA);
+            boolean bulundu = (mask & (1 << i)) != 0;
+            g.fill(nx, y, nx + NOKTA_W, y + 6, bulundu ? 0xFFB8903A : 0x66000000);
+        }
+        int bulunan = Integer.bitCount(mask);
+        g.drawString(mc.font, "KAYIT " + bulunan + "/" + Notlar.TOPLAM, x, y + 10, 0xCCCCCC, true);
+    }
+
+    /** Elde haç varsa sağ altta ikonu (dayanıklılık çubuğu dahil) gösterir. */
+    private static void hacGostergesi(GuiGraphics g, Minecraft mc, int w, int h) {
+        LocalPlayer p = mc.player;
+        if (p == null) return;
+
+        ItemStack hac = null;
+        ItemStack yan = p.getOffhandItem();
+        if (yan.getItem() instanceof HacItem) {
+            hac = yan;
+        } else {
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                ItemStack s = p.getInventory().getItem(i);
+                if (s.getItem() instanceof HacItem) {
+                    hac = s;
+                    break;
+                }
+            }
+        }
+        if (hac == null) return;
+
+        int x = w - 34;
+        int y = h - 46;
+        g.fill(x - 4, y - 4, x + 20, y + 20, 0x88000000);
+        g.renderItem(hac, x, y);
+        g.drawString(mc.font, "HAÇ", x - 4, y - 14, 0xCCCCCC, true);
     }
 }

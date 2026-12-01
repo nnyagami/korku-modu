@@ -15,7 +15,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * Kayıt notları: 6 parçalık bir hikâye. Oyuncu notları gece bulur, her oyuncunun
- * ilerlemesi kendi kalıcı verisinde tutulur (bit maskesi).
+ * ilerlemesi kendi kalıcı verisinde tutulur (bit maskesi). Metinler istemcideki
+ * kağıt ekranında okunur ({@link ClientNotEkrani}).
  */
 final class Notlar {
 
@@ -25,7 +26,8 @@ final class Notlar {
     private static final String ETIKET = "korkumodu_kayitlar";
     private static final String ANAHTAR_NOT = "not";
 
-    private static final String[][] METIN = {
+    /** Her notun ilk satırı başlık, kalanı gövde metnidir. */
+    static final String[][] METIN = {
         {
             "— Kayıt 1 —",
             "Kapının önünde yine ayak sesleri vardı. Dışarı baktım, kimse yoktu.",
@@ -68,6 +70,13 @@ final class Notlar {
         return (bulunan(p) & HEPSI) == HEPSI;
     }
 
+    /** Notun sıra numarası (0-5). Not değilse -1. Hem sunucuda hem istemcide çalışır. */
+    static int indeks(ItemStack s) {
+        if (!s.hasTag() || !s.getTag().contains(ANAHTAR_NOT)) return -1;
+        int idx = s.getTag().getInt(ANAHTAR_NOT);
+        return (idx >= 0 && idx < TOPLAM) ? idx : -1;
+    }
+
     /** Oyuncunun henüz bulmadığı bir notu, önünde ~10-14 blok uzakta yere düşürür. */
     static void spawn(ServerPlayer p, ServerLevel level, RandomSource r) {
         int mask = bulunan(p);
@@ -91,17 +100,17 @@ final class Notlar {
         level.addFreshEntity(new ItemEntity(level, x, y + 0.5, z, s));
     }
 
-    /** Bir not toplandığında: ilerlemeyi kaydet, zil sesi ve bilgi mesajı. */
+    /** Bir not toplandığında: ilerlemeyi kaydet, istemciye bildir, zil sesi ve bilgi mesajı. */
     static void topla(ServerPlayer p, ItemStack s) {
-        if (!s.hasTag() || !s.getTag().contains(ANAHTAR_NOT)) return;
-        int idx = s.getTag().getInt(ANAHTAR_NOT);
-        if (idx < 0 || idx >= TOPLAM) return;
+        int idx = indeks(s);
+        if (idx < 0) return;
 
         int onceki = bulunan(p);
         if ((onceki & (1 << idx)) != 0) return; // zaten bulunmuş
 
         int mask = onceki | (1 << idx);
         p.getPersistentData().putInt(ETIKET, mask);
+        Net.notDurumu(p, mask);
 
         Net.ses(p, ModRegistry.ZIL.get(), 0f, 1.5f, 1.0f, 1.0f);
         p.sendSystemMessage(Component.literal("Kayıt bulundu (" + Integer.bitCount(mask) + "/" + TOPLAM + ")")
@@ -109,19 +118,6 @@ final class Notlar {
         if (mask == HEPSI) {
             p.sendSystemMessage(Component.literal("Tüm kayıtlar bulundu. Bir şey artık seni fark etti.")
                     .withStyle(ChatFormatting.DARK_RED));
-        }
-    }
-
-    /** Sağ tıklayınca notun metnini sohbette gösterir. */
-    static void oku(ServerPlayer p, ItemStack s) {
-        if (!s.hasTag() || !s.getTag().contains(ANAHTAR_NOT)) {
-            p.sendSystemMessage(Component.literal("Okunacak bir şey yok.").withStyle(ChatFormatting.GRAY));
-            return;
-        }
-        int idx = s.getTag().getInt(ANAHTAR_NOT);
-        if (idx < 0 || idx >= TOPLAM) return;
-        for (String satir : METIN[idx]) {
-            p.sendSystemMessage(Component.literal(satir).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
         }
     }
 }

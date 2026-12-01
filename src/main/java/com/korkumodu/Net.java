@@ -28,6 +28,8 @@ public final class Net {
                 KorkuPacket::encode, KorkuPacket::new, KorkuPacket::handle);
         CHANNEL.registerMessage(2, SesPacket.class,
                 SesPacket::encode, SesPacket::new, SesPacket::handle);
+        CHANNEL.registerMessage(3, NotDurumuPacket.class,
+                NotDurumuPacket::encode, NotDurumuPacket::new, NotDurumuPacket::handle);
     }
 
     /** Sadece bu oyuncunun istemcisinde jumpscare. tur: 0, 1 veya 2 (her biri %33). */
@@ -48,6 +50,11 @@ public final class Net {
         ResourceLocation id = ForgeRegistries.SOUND_EVENTS.getKey(s);
         if (id == null) return;
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new SesPacket(id, aci, mesafe, vol, pitch));
+    }
+
+    /** Kayıt ilerlemesini oyuncunun istemcisine gönder (bulunan notların bit maskesi). */
+    public static void notDurumu(ServerPlayer p, int mask) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new NotDurumuPacket(mask));
     }
 
     /** Sesi dünyadaki (x, z) konumundan çalar: istemcide aynı yere yerleştirilir. */
